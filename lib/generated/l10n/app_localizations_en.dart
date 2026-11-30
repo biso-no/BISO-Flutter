@@ -3759,4 +3759,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get busCheckinAccessLost => 'You no longer have access';
+
+  @override
+  String busCheckinMissing(int count) {
+    return 'Missing ($count)';
+  }
+
+  @override
+  String busCheckinOnBoardSection(int count) {
+    return 'On board ($count)';
+  }
+
+  @override
+  String get busCheckinCheckIn => 'Check in';
+
+  @override
+  String get busCheckinUndo => 'Undo';
+
+  @override
+  String busCheckinCall(String name) {
+    return 'Call $name';
+  }
+
+  @override
+  String get busCheckinRodeOut => 'Rode out';
+
+  @override
+  String busCheckinScannedAt(String time) {
+    return 'Scanned $time';
+  }
+
+  @override
+  String busCheckinManualAt(String time) {
+    return 'Checked in by hand $time';
+  }
+
+  @override
+  String busCheckinTickFailed(String name) {
+    return 'Couldn\'t check in $name. Try again.';
+  }
+
+  @override
+  String busCheckinUndoFailed(String name) {
+    return 'Couldn\'t undo $name. Try again.';
+  }
+
+  @override
+  String get busCheckinShow => 'Show';
+
+  @override
+  String get busCheckinHide => 'Hide';
+
+  @override
+  String get busCheckinListEmpty => 'No one is on this bus\'s list';
 }

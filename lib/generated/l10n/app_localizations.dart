@@ -6674,6 +6674,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You no longer have access'**
   String get busCheckinAccessLost;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Missing ({count})'**
+  String busCheckinMissing(int count);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'On board ({count})'**
+  String busCheckinOnBoardSection(int count);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get busCheckinCheckIn;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get busCheckinUndo;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String busCheckinCall(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Rode out'**
+  String get busCheckinRodeOut;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned {time}'**
+  String busCheckinScannedAt(String time);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in by hand {time}'**
+  String busCheckinManualAt(String time);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check in {name}. Try again.'**
+  String busCheckinTickFailed(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t undo {name}. Try again.'**
+  String busCheckinUndoFailed(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get busCheckinShow;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get busCheckinHide;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'No one is on this bus\'s list'**
+  String get busCheckinListEmpty;
 }
 
 class _AppLocalizationsDelegate

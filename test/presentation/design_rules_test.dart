@@ -116,6 +116,8 @@ const migratedFiles = <String>[
   'lib/presentation/screens/bus_checkin/bus_list_screen.dart',
   'lib/presentation/widgets/bus_checkin/checkin_result_overlay.dart',
   'lib/presentation/widgets/bus_checkin/scan_top_bar.dart',
+  'lib/presentation/widgets/bus_checkin/bus_list_header.dart',
+  'lib/presentation/widgets/bus_checkin/bus_list_rows.dart',
 ];
 
 final _lineRules = <String, RegExp>{

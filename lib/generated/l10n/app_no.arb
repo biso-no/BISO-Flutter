@@ -4133,5 +4133,18 @@
   "busCheckinNoConnection": "Ingen dekning – prøv igjen",
   "busCheckinRateLimited": "Litt for raskt – vent et øyeblikk",
   "busCheckinScanFailed": "Kunne ikke sjekke – prøv igjen",
-  "busCheckinAccessLost": "Du har ikke lenger tilgang"
+  "busCheckinAccessLost": "Du har ikke lenger tilgang",
+  "busCheckinMissing": "Mangler ({count})",
+  "busCheckinOnBoardSection": "Om bord ({count})",
+  "busCheckinCheckIn": "Sjekk inn",
+  "busCheckinUndo": "Angre",
+  "busCheckinCall": "Ring {name}",
+  "busCheckinRodeOut": "Var med ut",
+  "busCheckinScannedAt": "Skannet {time}",
+  "busCheckinManualAt": "Sjekket inn manuelt {time}",
+  "busCheckinTickFailed": "Fikk ikke sjekket inn {name}. Prøv igjen.",
+  "busCheckinUndoFailed": "Fikk ikke angret {name}. Prøv igjen.",
+  "busCheckinShow": "Vis",
+  "busCheckinHide": "Skjul",
+  "busCheckinListEmpty": "Ingen på denne bussens liste"
 }

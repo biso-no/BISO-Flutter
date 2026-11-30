@@ -3769,4 +3769,57 @@ class AppLocalizationsNo extends AppLocalizations {
 
   @override
   String get busCheckinAccessLost => 'Du har ikke lenger tilgang';
+
+  @override
+  String busCheckinMissing(int count) {
+    return 'Mangler ($count)';
+  }
+
+  @override
+  String busCheckinOnBoardSection(int count) {
+    return 'Om bord ($count)';
+  }
+
+  @override
+  String get busCheckinCheckIn => 'Sjekk inn';
+
+  @override
+  String get busCheckinUndo => 'Angre';
+
+  @override
+  String busCheckinCall(String name) {
+    return 'Ring $name';
+  }
+
+  @override
+  String get busCheckinRodeOut => 'Var med ut';
+
+  @override
+  String busCheckinScannedAt(String time) {
+    return 'Skannet $time';
+  }
+
+  @override
+  String busCheckinManualAt(String time) {
+    return 'Sjekket inn manuelt $time';
+  }
+
+  @override
+  String busCheckinTickFailed(String name) {
+    return 'Fikk ikke sjekket inn $name. Prøv igjen.';
+  }
+
+  @override
+  String busCheckinUndoFailed(String name) {
+    return 'Fikk ikke angret $name. Prøv igjen.';
+  }
+
+  @override
+  String get busCheckinShow => 'Vis';
+
+  @override
+  String get busCheckinHide => 'Skjul';
+
+  @override
+  String get busCheckinListEmpty => 'Ingen på denne bussens liste';
 }

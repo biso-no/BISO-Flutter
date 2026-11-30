@@ -176,6 +176,13 @@ class BusCheckinController extends Notifier<BusCheckinScanState> {
     }
   }
 
+  /// The bus list's latest counts, so the top bar agrees with ticks made
+  /// there when the helper comes back to the camera.
+  void setCount(BusCheckinCount count) {
+    if (_disposed || state.count == count) return;
+    state = BusCheckinScanState(display: state.display, count: count);
+  }
+
   void dismiss() {
     _dismissTimer?.cancel();
     _dismissTimer = null;

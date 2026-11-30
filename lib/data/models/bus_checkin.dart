@@ -111,6 +111,22 @@ class BusListPerson extends Equatable {
   /// Home leg only: checked in on the way out.
   final bool rodeOut;
 
+  /// This person ticked on (or off) by hand, with the time and method set
+  /// to match.
+  BusListPerson copyWithCheckin({
+    required bool checkedIn,
+    DateTime? at,
+    BusCheckinMethod? method,
+  }) => BusListPerson(
+    participantId: participantId,
+    name: name,
+    phone: phone,
+    checkedIn: checkedIn,
+    at: at,
+    method: method,
+    rodeOut: rodeOut,
+  );
+
   @override
   List<Object?> get props => [
     participantId,
