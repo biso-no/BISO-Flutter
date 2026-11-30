@@ -6476,6 +6476,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link copied'**
   String get bigEventCopiedLink;
+
+  /// Big event trip pages
+  ///
+  /// In en, this message translates to:
+  /// **'The programme is coming soon'**
+  String get bigEventProgrammeEmpty;
+
+  /// Big event trip pages
+  ///
+  /// In en, this message translates to:
+  /// **'No updates yet'**
+  String get bigEventUpdatesEmpty;
+
+  /// Big event trip pages
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get bigEventInfoNotFound;
 }
 
 class _AppLocalizationsDelegate

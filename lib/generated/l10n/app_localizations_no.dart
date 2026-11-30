@@ -3647,4 +3647,13 @@ class AppLocalizationsNo extends AppLocalizations {
 
   @override
   String get bigEventCopiedLink => 'Lenken er kopiert';
+
+  @override
+  String get bigEventProgrammeEmpty => 'Programmet kommer snart';
+
+  @override
+  String get bigEventUpdatesEmpty => 'Ingen oppdateringer ennå';
+
+  @override
+  String get bigEventInfoNotFound => 'Fant ikke siden';
 }

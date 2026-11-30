@@ -4350,5 +4350,11 @@
   "bigEventCopiedEmail": "Email address copied",
   "@bigEventCopiedEmail": {"description": "Big event trip screen"},
   "bigEventCopiedLink": "Link copied",
-  "@bigEventCopiedLink": {"description": "Big event trip screen"}
+  "@bigEventCopiedLink": {"description": "Big event trip screen"},
+  "bigEventProgrammeEmpty": "The programme is coming soon",
+  "@bigEventProgrammeEmpty": {"description": "Big event trip pages"},
+  "bigEventUpdatesEmpty": "No updates yet",
+  "@bigEventUpdatesEmpty": {"description": "Big event trip pages"},
+  "bigEventInfoNotFound": "Page not found",
+  "@bigEventInfoNotFound": {"description": "Big event trip pages"}
 }

@@ -3637,4 +3637,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bigEventCopiedLink => 'Link copied';
+
+  @override
+  String get bigEventProgrammeEmpty => 'The programme is coming soon';
+
+  @override
+  String get bigEventUpdatesEmpty => 'No updates yet';
+
+  @override
+  String get bigEventInfoNotFound => 'Page not found';
 }

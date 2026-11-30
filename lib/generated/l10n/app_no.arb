@@ -4100,5 +4100,8 @@
   "bigEventConnectTicket": "Koble til billetten din",
   "bigEventCopiedPhone": "Telefonnummeret er kopiert",
   "bigEventCopiedEmail": "E-postadressen er kopiert",
-  "bigEventCopiedLink": "Lenken er kopiert"
+  "bigEventCopiedLink": "Lenken er kopiert",
+  "bigEventProgrammeEmpty": "Programmet kommer snart",
+  "bigEventUpdatesEmpty": "Ingen oppdateringer ennå",
+  "bigEventInfoNotFound": "Fant ikke siden"
 }
