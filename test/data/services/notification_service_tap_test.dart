@@ -167,6 +167,13 @@ void main() {
             },
           ),
           GoRoute(
+            path: '/big-events/:slug',
+            builder: (_, state) {
+              visited.add(state.uri.toString());
+              return const SizedBox();
+            },
+          ),
+          GoRoute(
             path: '/notifications',
             builder: (_, state) {
               visited.add(state.uri.toString());
@@ -186,6 +193,18 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(visited, ['/explore/news/n1']);
+    });
+
+    testWidgets('a big-event push opens the trip screen', (tester) async {
+      await pumpRouter(tester);
+      _service(_FakePresenter()).handleNotificationTap(
+        _message({
+          'type': 'announcement',
+          'deep_link': 'biso://big-event?slug=winter-games-2027',
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(visited, ['/big-events/winter-games-2027']);
     });
 
     testWidgets('content_type and content_id route to the event', (
@@ -226,9 +245,8 @@ void main() {
         tester,
       ) async {
         await pumpRouter(tester);
-        _service(
-          _FakePresenter(),
-        ).handleNotificationTap(_message({'type': 'announcement', ...data}));
+        _service(_FakePresenter())
+            .handleNotificationTap(_message({'type': 'announcement', ...data}));
         await tester.pumpAndSettle();
         expect(visited, [announcementRouteForData(data)]);
       });

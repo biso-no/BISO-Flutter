@@ -96,6 +96,15 @@ void main() {
   });
 
   group('announcementRouteFor', () {
+    test('an inbox entry for a big-event message opens the trip', () {
+      expect(
+        announcementRouteFor(
+          _n(deepLink: 'biso://big-event?slug=winter-games-2027'),
+        ),
+        '/big-events/winter-games-2027',
+      );
+    });
+
     test('a news deep link opens the article', () {
       expect(
         announcementRouteFor(_n(deepLink: 'biso://news?id=n1')),
