@@ -68,6 +68,17 @@ class BigEventSummary extends Equatable {
   final DateTime endsAt;
   final int? daysToGo;
 
+  /// The wire shape, so `fromJson(toJson())` is an equal summary. The Home
+  /// card's offline list stores this.
+  Map<String, dynamic> toJson() => {
+    'slug': slug,
+    'name': name,
+    'phase': phase.wire,
+    'startsAt': startsAt.toUtc().toIso8601String(),
+    'endsAt': endsAt.toUtc().toIso8601String(),
+    'daysToGo': daysToGo,
+  };
+
   @override
   List<Object?> get props => [slug, name, phase, startsAt, endsAt, daysToGo];
 }

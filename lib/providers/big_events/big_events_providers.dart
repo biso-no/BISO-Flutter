@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/logging/print_migration.dart';
+import '../../core/utils/oslo_time.dart';
 import '../../data/models/big_event_view.dart';
 import '../../data/services/big_event_cache.dart';
 import '../../data/services/big_events_api_client.dart';
@@ -15,7 +16,9 @@ final bigEventsApiProvider = Provider<BigEventsApi>(
   (ref) => BigEventsApiClient(),
 );
 
-final bigEventCacheProvider = Provider<BigEventCache>((ref) => BigEventCache());
+final bigEventCacheProvider = Provider<BigEventCache>(
+  (ref) => BigEventCache(now: ref.watch(bigEventsClockProvider)),
+);
 
 /// The clock a saved view's time is read from. Tests override it.
 final bigEventsClockProvider = Provider<DateTime Function()>(
@@ -49,8 +52,14 @@ final bigEventsUserIdProvider = Provider<String?>(
 String _apiLocale(Locale locale) => locale.languageCode == 'no' ? 'no' : 'en';
 
 /// The signed-in student's big events whose phase isn't hidden, for the Home
-/// card, named in the app language. Signed out, or on any failure, the list
-/// is empty: Home never breaks over a trip.
+/// card, named in the app language.
+///
+/// The Home card is the way into the trip, so the last good list is kept per
+/// account (R14): when the list can't be fetched (no coverage, the server
+/// down, a token hiccup, the route not deployed yet) the saved one shows.
+/// Signed out, or with nothing saved, the list is empty: Home never breaks
+/// over a trip. A list that loads also saves each event's trip in the
+/// background, so a student who has only seen Home has the trip offline too.
 final myBigEventsProvider = FutureProvider.autoDispose<List<BigEventSummary>>((
   ref,
 ) async {
@@ -58,17 +67,97 @@ final myBigEventsProvider = FutureProvider.autoDispose<List<BigEventSummary>>((
   if (userId == null || userId.isEmpty) return const [];
   final locale = ref.watch(localeProvider.select(_apiLocale));
   final api = ref.watch(bigEventsApiProvider);
-  try {
-    final events = await api.fetchMine(locale: locale);
+  final cache = ref.watch(bigEventCacheProvider);
+  final now = ref.watch(bigEventsClockProvider);
+  // Whether the student is still the one signed in. Nothing is read or saved
+  // for a student who has left: reading as them would drop the next
+  // student's saved trips as another account's.
+  bool stillFor() => ref.mounted && ref.read(bigEventsUserIdProvider) == userId;
+
+  Future<List<BigEventSummary>> saved() async {
+    if (!stillFor()) return const [];
     return [
-      for (final event in events)
+      for (final event in await cache.readList(userId) ?? const [])
+        _countedFrom(event, now()),
+    ];
+  }
+
+  final List<BigEventSummary> events;
+  try {
+    events = [
+      for (final event in await api.fetchMine(locale: locale))
         if (event.phase != BigEventPhase.hidden) event,
     ];
+  } on BigEventsApiException catch (e) {
+    logPrint('Big events could not be listed: $e');
+    return switch (e.kind) {
+      BigEventsApiErrorKind.notParticipant ||
+      BigEventsApiErrorKind.notFound => const [],
+      _ => await saved(),
+    };
   } catch (e) {
     logPrint('Big events could not be listed: $e');
-    return const [];
+    return saved();
   }
+
+  if (stillFor()) {
+    await cache.writeList(userId, events);
+    for (final event in events) {
+      unawaited(
+        _saveTripAhead(
+          api,
+          cache,
+          userId: userId,
+          slug: event.slug,
+          locale: locale,
+          now: now,
+          stillFor: stillFor,
+        ),
+      );
+    }
+  }
+  return events;
 });
+
+/// [event] from a saved list, with a countdown counted from today rather
+/// than from the day it was saved, as the server counts it (Oslo days to the
+/// first day). From the first day on, no count.
+BigEventSummary _countedFrom(BigEventSummary event, DateTime now) {
+  if (event.phase != BigEventPhase.before) return event;
+  final days = osloCalendarDay(event.startsAt)
+      .difference(osloToday(now))
+      .inDays;
+  return BigEventSummary(
+    slug: event.slug,
+    name: event.name,
+    phase: event.phase,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    daysToGo: days > 0 ? days : null,
+  );
+}
+
+/// Fetches and saves [slug]'s trip in [locale], so it opens offline though
+/// the student never opened it. A failure is ignored: the trip screen
+/// fetches for itself.
+Future<void> _saveTripAhead(
+  BigEventsApi api,
+  BigEventCache cache, {
+  required String userId,
+  required String slug,
+  required String locale,
+  required DateTime Function() now,
+  required bool Function() stillFor,
+}) async {
+  try {
+    final view = await api.fetchView(slug, locale: locale);
+    if (stillFor()) {
+      await cache.write(userId, slug, locale, view, savedAt: now());
+    }
+  } catch (e) {
+    logPrint('A big event trip could not be saved ahead: $e');
+  }
+}
 
 /// What the trip screen shows.
 ///

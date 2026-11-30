@@ -2,14 +2,17 @@ import 'package:biso/core/theme/biso_page.dart';
 import 'package:biso/data/models/big_event_view.dart';
 import 'package:biso/data/models/campus_model.dart';
 import 'package:biso/generated/l10n/app_localizations.dart';
+import 'package:biso/presentation/screens/big_events/big_event_screen.dart';
 import 'package:biso/presentation/widgets/dynamic_hero_carousel.dart';
 import 'package:biso/presentation/widgets/home/home_big_event_card.dart';
 import 'package:biso/providers/big_events/big_events_providers.dart';
+import 'package:biso/providers/ui/locale_provider.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/big_events_fakes.dart';
 import '../../../helpers/biso_screen_harness.dart';
@@ -58,6 +61,8 @@ Future<void> _pump(
 );
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
   testWidgets('shows the countdown card for my big event', (tester) async {
     final api = FakeBigEventsApi()
       ..mine = [
@@ -133,6 +138,63 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(api.mineCalls, 2);
     expect(find.text('Winter Games · 9 dager igjen'), findsOneWidget);
+  });
+
+  testWidgets('offline, the card and the trip open from what was saved', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2027, 1, 14, 12);
+    Future<void> home(FakeBigEventsApi api) => pumpBisoScreen(
+      tester,
+      const BisoPage(title: 'Home', slivers: [HomeBigEventCards()]),
+      routed: true,
+      locale: const Locale('en'),
+      extraRoutes: [
+        GoRoute(
+          path: '/big-events/:slug',
+          builder: (_, state) =>
+              BigEventScreen(slug: state.pathParameters['slug']!),
+        ),
+      ],
+      overrides: [
+        bigEventsApiProvider.overrideWithValue(api),
+        bigEventsUserIdProvider.overrideWithValue('u1'),
+        bigEventsClockProvider.overrideWithValue(() => now),
+        localeProvider.overrideWith(() => FakeLocale('en')),
+      ],
+    );
+
+    // Home seen once with coverage: the list and the trip behind it are
+    // saved, though the trip was never opened.
+    final online = FakeBigEventsApi()
+      ..mine = [
+        _event(
+          bigEventSlug,
+          BigEventPhase.before,
+          name: 'Winter Games',
+          daysToGo: 10,
+        ),
+      ]
+      ..view = bigEventView('Winter Games');
+    await home(online);
+    expect(online.viewSlugs, [bigEventSlug]);
+
+    // A cold start on the bus.
+    await tester.pumpWidget(const SizedBox());
+    final offline = FakeBigEventsApi()
+      ..mineFailure = bigEventsNetworkFailure
+      ..viewFailure = bigEventsNetworkFailure;
+    await home(offline);
+    expect(offline.mineCalls, 1);
+    expect(find.text('Winter Games · 10 days to go'), findsOneWidget);
+
+    await tester.tap(find.text('Winter Games · 10 days to go'));
+    await tester.pumpAndSettle();
+    expect(offline.viewCalls, 1);
+    expect(find.byType(BigEventScreen), findsOneWidget);
+    // 12:00 UTC is 13:00 in Oslo.
+    expect(find.text('Last updated 13:00'), findsOneWidget);
+    expect(find.text('3 days to go', findRichText: true), findsOneWidget);
   });
 
   testWidgets('one card per event, in date order', (tester) async {

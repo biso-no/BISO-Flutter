@@ -27,8 +27,9 @@ final homeBigEventCardsProvider = Provider.autoDispose<List<BigEventSummary>>((
 
 /// The big events the signed-in student is in, pinned to the top of Home as
 /// a navy card each ("Winter Games · 10 days to go"), as a sliver. Takes no
-/// height while loading, signed out, empty or on an error, so Home never
-/// jumps over a trip.
+/// height while loading, signed out, empty, or on an error with no list
+/// saved, so Home never jumps over a trip. Offline it shows the list saved
+/// last time: the card is the way into the trip (R14).
 ///
 /// The count is read from the server's answer, so the list is fetched again
 /// whenever the app comes back to the front.

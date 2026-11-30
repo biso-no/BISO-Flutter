@@ -192,5 +192,20 @@ void main() {
       'me': {'firstName': 'Ada'},
     });
     expect(BigEventView.fromJson(bare.toJson()), bare);
+
+    final summary = BigEventSummary(
+      slug: 'wg-2027',
+      name: 'WG 2027',
+      phase: BigEventPhase.goingHome,
+      startsAt: DateTime.utc(2027, 1, 24, 10),
+      endsAt: DateTime.utc(2027, 1, 27, 15),
+    );
+    expect(BigEventSummary.fromJson(summary.toJson()), summary);
+    final counting = BigEventSummary.fromJson({
+      ...summary.toJson(),
+      'phase': 'before',
+      'daysToGo': 3,
+    });
+    expect(BigEventSummary.fromJson(counting.toJson()), counting);
   });
 }

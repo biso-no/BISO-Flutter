@@ -78,6 +78,91 @@ void main() {
       api.mineFailure = StateError('unexpected');
       expect(await mine(BigEventsTestApp(api)), isEmpty);
     });
+
+    test('a failure lists the events saved last time', () async {
+      final saved = [_summary(_slug, BigEventPhase.during)];
+      api.mine = saved;
+      expect(await mine(BigEventsTestApp(api)), saved);
+
+      for (final failure in <Object>[
+        _network,
+        const BigEventsApiException(BigEventsApiErrorKind.server),
+        const BigEventsApiException(BigEventsApiErrorKind.unauthorized),
+        const BigEventsApiException(BigEventsApiErrorKind.notDeployed),
+        StateError('unexpected'),
+      ]) {
+        api.mineFailure = failure;
+        expect(await mine(BigEventsTestApp(api)), saved, reason: '$failure');
+      }
+
+      // Another account never sees them, nor does nobody.
+      expect(await mine(BigEventsTestApp(api, userId: null)), isEmpty);
+      expect(await mine(BigEventsTestApp(api, userId: 'u2')), isEmpty);
+    });
+
+    test('an empty answer is saved as empty', () async {
+      api.mine = [_summary(_slug, BigEventPhase.before)];
+      await mine(BigEventsTestApp(api));
+      api.mine = const [];
+      expect(await mine(BigEventsTestApp(api)), isEmpty);
+
+      api.mineFailure = _network;
+      expect(await mine(BigEventsTestApp(api)), isEmpty);
+    });
+
+    test('a saved countdown counts from today', () async {
+      api.mine = [_summary(_slug, BigEventPhase.before)];
+      final app = BigEventsTestApp(api);
+      // Saved on 20 January, three days to go.
+      expect((await mine(app)).single.daysToGo, 3);
+
+      api.mineFailure = _network;
+      final offline = BigEventsTestApp(api)
+        ..now = DateTime.utc(2027, 1, 22, 12);
+      expect((await mine(offline)).single.daysToGo, 2);
+
+      // On the first day, no count: the trip is starting.
+      final starting = BigEventsTestApp(api)
+        ..now = DateTime.utc(2027, 1, 24, 6);
+      expect((await mine(starting)).single.daysToGo, isNull);
+    });
+
+    test('a listed event saves its trip for offline', () async {
+      api.mine = [
+        _summary(_slug, BigEventPhase.before),
+        _summary('fadder', BigEventPhase.during),
+      ];
+      await mine(BigEventsTestApp(api));
+      await pumpEventQueue();
+
+      expect(api.viewSlugs, [_slug, 'fadder']);
+      expect(api.viewLocales, ['no', 'no']);
+      expect(await bigEventViewKeys(), {
+        'big_event_view_u1_${_slug}_no',
+        'big_event_view_u1_fadder_no',
+      });
+
+      // Offline, the trip opens from what Home saved.
+      api.viewFailure = _network;
+      expect(
+        await BigEventsTestApp(api).view(),
+        BigEventViewState(
+          view: _view('WG'),
+          cachedAt: _t0,
+          error: BigEventsApiErrorKind.network,
+        ),
+      );
+    });
+
+    test('saving a trip ahead may fail without harm', () async {
+      api
+        ..mine = [_summary(_slug, BigEventPhase.before)]
+        ..viewFailure = _network;
+      expect(await mine(BigEventsTestApp(api)), hasLength(1));
+      await pumpEventQueue();
+      expect(api.viewCalls, 1);
+      expect(await bigEventViewKeys(), isEmpty);
+    });
   });
 
   group('bigEventViewProvider', () {

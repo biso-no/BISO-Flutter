@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/logging/print_migration.dart';
+import '../../data/services/big_event_cache.dart';
 import 'big_events_providers.dart';
 
 String _key(String userId, String slug) =>
-    'big_event_checklist_${userId}_$slug';
+    BigEventCache.checklistKey(userId, slug);
 
 /// The checklist items the student has ticked for an event, by item id.
 ///
@@ -13,6 +14,7 @@ String _key(String userId, String slug) =>
 /// `big_event_checklist_<userId>_<slug>` as a list of ids. Signed out, ticks
 /// are kept in memory only. Ids the event no longer lists are kept but never
 /// shown: the screen shows ticks only for the items in the view.
+/// [BigEventCache] drops them a week after the trip and at sign-out.
 ///
 /// Rebuilds, and rereads, when the student changes. Each build keeps its
 /// student and ticks in its own [_TickStore], so a read or write still running
