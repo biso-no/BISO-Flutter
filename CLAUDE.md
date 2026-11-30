@@ -771,8 +771,8 @@ const String AI_API_URL = 'https://68233095312e736521e7.appwrite.biso.no/';
 #### 🚌 Bus check-in (Winter Games bus door)
 - **What it is**: helpers with check-in access scan member passes at the bus door, per big event,
   bus and leg, and see the answer. It reads `apps/api` `GET /api/big-events/checkin` (access),
-  `GET /api/big-events/<slug>/buses/<busId>?leg=` (the bus list), `POST …/<slug>/scan` and
-  `POST …/<slug>/tick` (`BusCheckinApiClient`). The server decides who may scan which bus.
+  `GET /api/big-events/checkin/<slug>/buses/<busId>?leg=` (the bus list),
+  `POST /api/big-events/checkin/<slug>/scan` and `POST /api/big-events/checkin/<slug>/tick` (`BusCheckinApiClient`). The server decides who may scan which bus.
 - **The Explore tile shows only with access.** `BusCheckinAccessNotifier` keeps the answer in
   memory for `maxAge` (5 minutes), and refreshes it on resume and when Explore opens, like the
   scanner tile.
@@ -785,8 +785,8 @@ const String AI_API_URL = 'https://68233095312e736521e7.appwrite.biso.no/';
 - **Answers and tones**: ok green; already checked in amber; wrong bus, no bus and invalid pass red;
   expired pass orange; not on the list grey. No connection, rate limited and failed are the app's
   own, also grey, and the pass can be shown again at once.
-- **403 closes the scanner and re-checks access. 401 never signs out**: it re-checks access and
-  shows "failed". Check-in is online only.
+- **403 (and 404 not found) close the scanner and re-check access; 503 closes it as "not ready".
+  401 never signs out**: it re-checks access and shows "failed". Check-in is online only.
 - **The count** is seeded from the bus list when the scanner opens, then follows scan answers and
   list ticks.
 - **On the bus list, ticks are optimistic** and put back if the server refuses. Refreshes wait while
