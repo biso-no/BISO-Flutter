@@ -718,6 +718,43 @@ const String AI_API_URL = 'https://68233095312e736521e7.appwrite.biso.no/';
 - **Routes**: none of its own; it sits on the event detail screen.
 - **Spec**: BISO-Sites `docs/superpowers/specs/2026-10-27-event-rsvp-design.md`.
 
+#### 🧳 Big events (Winter Games trip screen)
+- **The trip screen for a big event**: countdown, buses, room, Now/Next, programme, updates,
+  checklist, practical info, contacts and links, arranged by phase (before, during, going home,
+  after). It reads `apps/api` `GET /api/big-events` (the Home card) and
+  `GET /api/big-events/<slug>?locale=` (the trip view). The server decides what a student may see
+  and which phase it is; the app only draws the view (`BigEventsApiClient`).
+- **The saved trip shows first, then the screen refreshes in the background.** A failed fetch
+  (network, server or a token hiccup) keeps the saved view, marked with when it was saved.
+- **The offline cache is per account and per language** (`BigEventCache`, SharedPreferences keys
+  `big_event_view_<userId>_<slug>_<locale>`). It is cleared on not-participant and not-found, and
+  another account's views are dropped the first time a new account uses it.
+- **Refreshes on resume and every 5 minutes, only while the app is in front**, and again when the
+  language or the account changes.
+- **A 401 never signs the student out.** It counts as a token hiccup: the saved view stays.
+- **Checklist ticks live on the device, per account** (`big_event_checklist_<userId>_<slug>`), not
+  on the server. Automatic items ("Ticket connected", "Membership valid") come from the data and
+  cannot be tapped.
+- **Pinned Important updates go on top**, then the rest, newest first.
+- **The room heading never uses the room name** (imported rooms are named after a person); it
+  shows the number and the roommates.
+- **Neutral words when the event has no travel** ("event", not "trip": `BigEventView.travel`).
+- **All times are in Oslo time** (`lib/core/utils/oslo_time.dart`), whatever the phone's zone.
+- **Home card**: `lib/presentation/widgets/home/home_big_event_card.dart`, the first sliver on Home.
+  It shows nothing signed out, on a failure, or for a hidden phase.
+- **Removed**: the old "Your bus" card and its Appwrite segment service. Buses now come from the
+  trip view.
+- **Location**: `lib/providers/big_events/` (view, checklist, screen providers),
+  `lib/data/services/big_events_api_client.dart`, `lib/data/services/big_event_cache.dart`,
+  `lib/data/models/big_event_view.dart` + `big_event_parts.dart`,
+  `lib/presentation/screens/big_events/`, `lib/presentation/widgets/big_events/`.
+- **Routes**: `/big-events/:slug`, with `programme`, `updates` and `info/:infoId` beneath it,
+  inside the shell. Deep links: `biso://big-event?slug=<slug>` and
+  `https://biso.no/app/big-events/<slug>`. A push tap goes through `announcementRouteForData`
+  and its `deep_link`.
+- **Spec**: BISO-Sites `docs/superpowers/specs/2026-11-24-big-events-design.md` (D8, D11).
+  Backend: BISO-Sites `packages/shared/big-events/view/` and `apps/api/src/app/api/big-events/`.
+
 #### 💼 Jobs/Volunteer Board
 - **Opportunity Listings**: Browse available positions by campus
   (`lib/presentation/screens/explore/jobs_screen.dart`).
