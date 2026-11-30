@@ -349,3 +349,25 @@ final bigEventViewProvider = AsyncNotifierProvider.autoDispose
     .family<BigEventViewNotifier, BigEventViewState, String>(
       BigEventViewNotifier.new,
     );
+
+/// The slug of the trip [location] opens, on its screen or one of its pages
+/// (`/big-events/<slug>/…`), or null.
+String? bigEventSlugAt(String location) {
+  final segments = Uri.tryParse(location)?.pathSegments ?? const [];
+  if (segments.length < 2 || segments.first != 'big-events') return null;
+  return segments[1].isEmpty ? null : segments[1];
+}
+
+/// Fetches a trip again when a link to it, or to one of its pages, arrives
+/// while it is open: a push tapped with the trip on screen must show what
+/// changed, a moved bus first of all (R16). A trip that isn't open fetches
+/// when its screen opens.
+void refreshOpenBigEvent(ProviderContainer container, String location) {
+  final slug = bigEventSlugAt(location);
+  if (slug == null) return;
+  final trip = bigEventViewProvider(slug);
+  final open = container
+      .allProviders(family: bigEventViewProvider)
+      .any((reference) => reference.provider == trip);
+  if (open) unawaited(container.read(trip.notifier).refresh());
+}

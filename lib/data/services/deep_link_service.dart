@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/logging/print_migration.dart';
 import '../../core/theme/biso_page.dart';
+import '../../providers/big_events/big_events_providers.dart';
 
 final _queryOrFragment = RegExp('[?#]');
 
@@ -440,6 +442,7 @@ class DeepLinkService {
   void _go(String location) {
     final context = navigatorKey.currentContext;
     if (context != null) {
+      _refreshOpenTrip(context, location);
       context.go(location);
     } else {
       logPrint(
@@ -448,6 +451,19 @@ class DeepLinkService {
       );
     }
   }
+}
+
+/// A link to a big event trip that is already open (a push tapped while it
+/// is on screen) fetches it again: going to the same place shows the trip
+/// already there, as it was (R16).
+void _refreshOpenTrip(BuildContext context, String location) {
+  final ProviderContainer container;
+  try {
+    container = ProviderScope.containerOf(context, listen: false);
+  } on StateError {
+    return; // No providers above the navigator: nothing can be open.
+  }
+  refreshOpenBigEvent(container, location);
 }
 
 // Global navigator key for deep link navigation
