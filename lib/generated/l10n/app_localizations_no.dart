@@ -3749,7 +3749,11 @@ class AppLocalizationsNo extends AppLocalizations {
   }
 
   @override
-  String get busCheckinNotOnList => 'Står ikke på deltakerlisten';
+  String get busCheckinNotOnList =>
+      'Ingen billett er koblet til denne kontoen. Finn personen i listen og sjekk inn manuelt.';
+
+  @override
+  String get busCheckinOpenList => 'Åpne listen';
 
   @override
   String get busCheckinInvalidPass => 'Ugyldig medlemsbevis';

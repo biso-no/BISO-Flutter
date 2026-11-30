@@ -58,6 +58,7 @@ void main() {
   late List<ScanTone> haptics;
   late int nowMs;
   late GoRouter router;
+  late List<bool> awake;
   var member = 0;
 
   void remember(String leg) => SharedPreferences.setMockInitialValues({
@@ -79,6 +80,7 @@ void main() {
     haptics = [];
     nowMs = 0;
     member = 0;
+    awake = [];
   });
 
   Future<void> pumpScanner(
@@ -129,6 +131,9 @@ void main() {
           busCheckinUserIdProvider.overrideWithValue('u1'),
           memberPassClockProvider.overrideWithValue(() => nowMs),
           scanHapticsProvider.overrideWithValue(haptics.add),
+          busCheckinKeepAwakeProvider.overrideWithValue(
+            (on) async => awake.add(on),
+          ),
           scannerCameraFactoryProvider.overrideWithValue(() {
             camerasMade++;
             return camera;
@@ -214,7 +219,8 @@ void main() {
       ),
       (
         const ScanAnswer(result: ScanResult.notOnList, onBoard: 47, total: 50),
-        'Not on the participant list',
+        'No ticket connected to this account. Find them in the list and '
+            'check them in by hand.',
         ScanTone.grey,
       ),
       (
@@ -282,7 +288,8 @@ void main() {
       ),
       (
         const ScanAnswer(result: ScanResult.notOnList, onBoard: 47, total: 50),
-        'Står ikke på deltakerlisten',
+        'Ingen billett er koblet til denne kontoen. Finn personen i listen '
+            'og sjekk inn manuelt.',
       ),
       (
         const ScanAnswer(
@@ -307,6 +314,60 @@ void main() {
       expect(find.text(sentence), findsOneWidget, reason: sentence);
       await dismiss(tester);
     }
+  });
+
+  testWidgets('only not on the list offers the list, and it opens it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpScanner(tester);
+    for (final result in ScanResult.values) {
+      if (result == ScanResult.notOnList) continue;
+      api.onScan = (_) => ScanAnswer(
+        result: result,
+        name: 'Kari',
+        busName: 'Buss 4',
+        onBoard: 47,
+        total: 50,
+      );
+      await scanSomeone(tester);
+      expect(find.byType(CheckinResultOverlay), findsOneWidget);
+      expect(find.text('Open list'), findsNothing, reason: result.name);
+      await dismiss(tester);
+    }
+    api.onScan = (_) =>
+        const ScanAnswer(result: ScanResult.notOnList, onBoard: 47, total: 50);
+    await scanSomeone(tester);
+    // Grey, and a button a screen reader reaches too.
+    expect(overlayColor(tester), PassColors.scanTone(ScanTone.grey));
+    expect(find.semantics.byLabel('Open list'), findsOne);
+    final stopsBefore = camera.stops;
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Open list'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bus list'), findsOneWidget);
+    // The answer is cleared and the camera stays off while the list shows.
+    expect(
+      find.byType(CheckinResultOverlay, skipOffstage: false),
+      findsNothing,
+    );
+    expect(camera.stops, stopsBefore);
+    expect(camera.resumes, ScanResult.values.length - 1);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Buss 2'), findsOneWidget);
+    expect(camera.resumes, ScanResult.values.length);
+    semantics.dispose();
+  });
+
+  testWidgets('the list action reads Åpne listen in Norwegian', (tester) async {
+    await pumpScanner(tester, locale: const Locale('no'));
+    api.onScan = (_) =>
+        const ScanAnswer(result: ScanResult.notOnList, onBoard: 47, total: 50);
+    await scanSomeone(tester);
+    expect(find.widgetWithText(FilledButton, 'Åpne listen'), findsOneWidget);
+    await dismiss(tester);
   });
 
   testWidgets('the answer is read out as a live region', (tester) async {
@@ -723,6 +784,38 @@ void main() {
     expect(camera.disposed, isTrue);
   });
 
+  testWidgets('keeps the screen on while open; Close lets it lock', (
+    tester,
+  ) async {
+    await pumpScanner(tester);
+    expect(awake, [true]);
+    // The list over the scanner keeps it on.
+    await tester.tap(find.text('List'));
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(awake, [true]);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore'), findsOneWidget);
+    expect(awake, [true, false]);
+  });
+
+  testWidgets('Change bus lets the screen lock', (tester) async {
+    await pumpScanner(tester);
+    await tester.tap(find.text('Change bus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buses'), findsOneWidget);
+    expect(awake, [true, false]);
+  });
+
+  testWidgets('the screen may lock once the scanner is gone', (tester) async {
+    await pumpScanner(tester);
+    await tester.pumpWidget(const SizedBox());
+    expect(awake, [true, false]);
+  });
+
   testWidgets('without access it says so and opens no camera', (tester) async {
     await pumpScanner(tester, granted: false);
     expect(find.text('You no longer have access'), findsOneWidget);
@@ -753,6 +846,15 @@ void main() {
       await dismiss(tester);
       await scanSomeone(tester);
       expect(tester.takeException(), isNull, reason: '$locale long name');
+      await dismiss(tester);
+
+      api.onScan = (_) => const ScanAnswer(
+        result: ScanResult.notOnList,
+        onBoard: 47,
+        total: 50,
+      );
+      await scanSomeone(tester);
+      expect(tester.takeException(), isNull, reason: '$locale not on list');
       await dismiss(tester);
 
       access.set(const BusCheckinDenied());

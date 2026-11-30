@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/bus_checkin.dart';
 import '../../data/services/bus_checkin_api_client.dart';
+import '../../data/services/screen_presentation.dart' show keepScreenAwake;
 import '../member_pass/member_pass_provider.dart' show memberPassClockProvider;
 import '../member_pass/scan_display.dart' show ScanTone, maxScanCodeLength;
 import '../member_pass/scan_gate.dart';
@@ -117,6 +118,14 @@ class BusCheckinScanState extends Equatable {
   List<Object?> get props => [display, count];
 }
 
+/// Keeps the screen on (true) or lets it lock again (false). The bus scanner
+/// holds it while open (R9b): a helper at the door can scan for ten minutes
+/// without touching the phone, and a locked screen stops the camera. Not
+/// used by the membership scanner. Tests override it.
+final busCheckinKeepAwakeProvider = Provider<Future<void> Function(bool on)>(
+  (ref) => keepScreenAwake,
+);
+
 final busCheckinControllerProvider =
     NotifierProvider.autoDispose<BusCheckinController, BusCheckinScanState>(
       BusCheckinController.new,
@@ -172,6 +181,10 @@ class BusCheckinController extends Notifier<BusCheckinScanState> {
         locale: ref.read(busCheckinLocaleProvider),
       );
       if (_disposed) return;
+      if (answer.result == ScanResult.expiredPass) {
+        // The holder reopens the pass for a fresh code: hold only this one.
+        _gate.holdCodeOnly(code, ref.read(memberPassClockProvider)());
+      }
       _show(
         BusCheckinResult(BusCheckinMessage.of(answer.result), answer: answer),
         count: BusCheckinCount(onBoard: answer.onBoard, total: answer.total),

@@ -35,9 +35,35 @@ class _BusCheckinScannerScreenState
   bool _leaving = false;
   bool _sentBack = false;
 
-  /// From here on camera reads check no one in.
+  /// Keeps the screen on while the scanner is open (R9b), so auto-lock never
+  /// stops the camera at the door.
+  late final Future<void> Function(bool on) _keepAwake = ref.read(
+    busCheckinKeepAwakeProvider,
+  );
+  bool _awake = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _setAwake(true);
+  }
+
+  @override
+  void dispose() {
+    _setAwake(false);
+    super.dispose();
+  }
+
+  void _setAwake(bool on) {
+    if (_awake == on) return;
+    _awake = on;
+    unawaited(_keepAwake(on));
+  }
+
+  /// From here on camera reads check no one in, and the screen may lock.
   void _leave() {
     _leaving = true;
+    _setAwake(false);
     ref.read(busCheckinControllerProvider.notifier).leave();
   }
 
@@ -229,6 +255,13 @@ class _ScannerViewState extends ConsumerState<_ScannerView>
     _sync();
   }
 
+  /// "Open list" on a not-on-the-list answer: the list, as the top bar's
+  /// List opens it, with the answer cleared behind it.
+  void _openListFromAnswer() {
+    unawaited(_openList());
+    ref.read(busCheckinControllerProvider.notifier).dismiss();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -293,6 +326,7 @@ class _ScannerViewState extends ConsumerState<_ScannerView>
                 result: display,
                 busName: widget.selection.bus.name,
                 onTap: controller.dismiss,
+                onOpenList: _openListFromAnswer,
               ),
             ),
         ],

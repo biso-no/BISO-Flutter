@@ -30,6 +30,10 @@ class ScanGate {
 
   final Duration window;
   final Map<String, int> _lastSeen = {};
+
+  /// Exact codes held on their own, apart from their member (see
+  /// [holdCodeOnly]). Empty unless that is used.
+  final Map<String, int> _heldCodes = {};
   bool _busy = false;
 
   bool get busy => _busy;
@@ -38,12 +42,21 @@ class ScanGate {
     _lastSeen.removeWhere(
       (_, seenAt) => nowMs - seenAt >= window.inMilliseconds,
     );
+    _heldCodes.removeWhere(
+      (_, seenAt) => nowMs - seenAt >= window.inMilliseconds,
+    );
     final key = memberKey(code);
     final recent = _lastSeen.containsKey(key);
+    final exact = code.trim();
+    final held = _heldCodes.containsKey(exact);
+    if (held) _heldCodes[exact] = nowMs;
     if (_busy) {
       if (recent) _lastSeen[key] = nowMs;
       return false;
     }
+    // A held code never refreshes its member, so the member's next code
+    // still gets through.
+    if (held) return false;
     _lastSeen[key] = nowMs;
     if (recent) return false;
     _busy = true;
@@ -58,5 +71,16 @@ class ScanGate {
   void forget(String code) {
     _lastSeen.remove(memberKey(code));
     _busy = false;
+  }
+
+  /// Holds [code] itself instead of its member: this exact code stays
+  /// ignored for [window] (every read restarting it), while another code
+  /// for the same member is admitted at once. For a pass the server called
+  /// expired, so the stale code waits but the pass opened again scans
+  /// straight away. Leaves [busy] as it is.
+  void holdCodeOnly(String code, int nowMs) {
+    final exact = code.trim();
+    _lastSeen.remove(memberKey(exact));
+    _heldCodes[exact] = nowMs;
   }
 }

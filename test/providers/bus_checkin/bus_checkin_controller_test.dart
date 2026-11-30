@@ -147,6 +147,45 @@ void main() {
     });
   });
 
+  test('after an expired pass the same code waits, the reopened pass does '
+      'not', () {
+    fakeAsync((async) {
+      const reopened = 'v1.kari.2.sig';
+      api.onScan = (code) => code == kari
+          ? const ScanAnswer(
+              result: ScanResult.expiredPass,
+              onBoard: 46,
+              total: 50,
+            )
+          : _kariOk;
+      final c = container(async);
+      controller(c).onDetected(kari);
+      async.flushMicrotasks();
+      expect(
+        (display(c) as BusCheckinResult).message,
+        BusCheckinMessage.expiredPass,
+      );
+      async.elapse(BusCheckinController.resultDuration);
+
+      // The expired code again: held, as any answered scan is.
+      controller(c).onDetected(kari);
+      async.flushMicrotasks();
+      expect(api.scans, hasLength(1));
+
+      // Kari opens the pass again: a new code, scanned at once.
+      controller(c).onDetected(reopened);
+      async.flushMicrotasks();
+      expect(api.scans.map((scan) => scan.$4), [kari, reopened]);
+      expect((display(c) as BusCheckinResult).message, BusCheckinMessage.ok);
+      async.elapse(BusCheckinController.resultDuration);
+
+      // Then Kari is gated as usual.
+      controller(c).onDetected('v1.kari.3.sig');
+      async.flushMicrotasks();
+      expect(api.scans, hasLength(2));
+    });
+  });
+
   test('reads while a scan is in flight are ignored', () {
     fakeAsync((async) {
       final pending = Completer<ScanAnswer>();

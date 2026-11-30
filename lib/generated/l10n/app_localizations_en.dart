@@ -3739,7 +3739,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get busCheckinNotOnList => 'Not on the participant list';
+  String get busCheckinNotOnList =>
+      'No ticket connected to this account. Find them in the list and check them in by hand.';
+
+  @override
+  String get busCheckinOpenList => 'Open list';
 
   @override
   String get busCheckinInvalidPass => 'Invalid member pass';

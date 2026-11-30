@@ -6633,11 +6633,17 @@ abstract class AppLocalizations {
   /// **'{name} has no seat on a bus'**
   String busCheckinNoBus(String name);
 
-  /// Bus check-in scanner
+  /// Bus check-in scanner: no participant row carries the pass holder's account, as with a ticket never connected (R8)
   ///
   /// In en, this message translates to:
-  /// **'Not on the participant list'**
+  /// **'No ticket connected to this account. Find them in the list and check them in by hand.'**
   String get busCheckinNotOnList;
+
+  /// Bus check-in scanner: action on the not-on-the-list answer that opens the bus list
+  ///
+  /// In en, this message translates to:
+  /// **'Open list'**
+  String get busCheckinOpenList;
 
   /// Bus check-in scanner
   ///
