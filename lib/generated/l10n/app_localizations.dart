@@ -6219,6 +6219,12 @@ abstract class AppLocalizations {
   /// **'Thanks for coming!'**
   String get bigEventThanks;
 
+  /// Big event card on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Going home today'**
+  String get bigEventHomeGoingHome;
+
   /// Big event trip screen
   ///
   /// In en, this message translates to:

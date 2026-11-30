@@ -3499,6 +3499,9 @@ class AppLocalizationsNo extends AppLocalizations {
   String get bigEventThanks => 'Takk for at du var med!';
 
   @override
+  String get bigEventHomeGoingHome => 'På vei hjem i dag';
+
+  @override
   String get bigEventOver => 'Turen er over';
 
   @override

@@ -3490,6 +3490,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bigEventThanks => 'Thanks for coming!';
 
   @override
+  String get bigEventHomeGoingHome => 'Going home today';
+
+  @override
   String get bigEventOver => 'This trip is over';
 
   @override

@@ -4265,6 +4265,8 @@
   "@bigEventGoingHome": {"description": "Big event trip screen"},
   "bigEventThanks": "Thanks for coming!",
   "@bigEventThanks": {"description": "Big event trip screen"},
+  "bigEventHomeGoingHome": "Going home today",
+  "@bigEventHomeGoingHome": {"description": "Big event card on Home"},
   "bigEventOver": "This trip is over",
   "@bigEventOver": {"description": "Big event trip screen"},
   "bigEventOverEvent": "This event is over",
