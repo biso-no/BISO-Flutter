@@ -51,4 +51,12 @@ class ScanGate {
   }
 
   void finish() => _busy = false;
+
+  /// Ends the busy scan and drops [code]'s member, so a pass whose scan got
+  /// no answer can be scanned again at once. [code] may be a pass code or
+  /// its [memberKey]. Everyone else keeps their window.
+  void forget(String code) {
+    _lastSeen.remove(memberKey(code));
+    _busy = false;
+  }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:biso/core/theme/premium_theme.dart';
@@ -16,6 +17,7 @@ import 'package:biso/providers/member_pass/scan_display.dart';
 import 'package:biso/providers/member_pass/scanner_controller.dart';
 import 'package:biso/providers/provider_retry.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +38,16 @@ const _kari = ScanAnswer(
   name: 'Kari Nordmann',
   onBoard: 47,
   total: 50,
+);
+
+/// Bus 2's list on the way out: [onBoard] of [total], no rows needed here.
+BusList _busList({int onBoard = 46, int total = 50}) => BusList(
+  busId: 'bus-2',
+  busName: 'Buss 2',
+  leg: 'out',
+  onBoard: onBoard,
+  total: total,
+  people: const [],
 );
 
 void main() {
@@ -59,7 +71,9 @@ void main() {
 
   setUp(() {
     remember('out');
-    api = FakeBusCheckinApi()..onScan = (_) => _kari;
+    api = FakeBusCheckinApi();
+    api.onScan = (_) => _kari;
+    api.onFetchBusList = (_, _, _) => _busList();
     camera = FakeScannerCamera();
     camerasMade = 0;
     haptics = [];
@@ -70,6 +84,7 @@ void main() {
   Future<void> pumpScanner(
     WidgetTester tester, {
     bool granted = true,
+    BusCheckinAccessState? accessState,
     double textScale = 1,
     Locale? locale,
   }) async {
@@ -106,7 +121,8 @@ void main() {
           busCheckinApiProvider.overrideWithValue(api),
           busCheckinAccessProvider.overrideWith(
             () => access = _Access(
-              granted ? grantedWinterGames : const BusCheckinDenied(),
+              accessState ??
+                  (granted ? grantedWinterGames : const BusCheckinDenied()),
             ),
           ),
           busCheckinClockProvider.overrideWithValue(() => testOutDay),
@@ -298,7 +314,7 @@ void main() {
     await pumpScanner(tester);
     await scanSomeone(tester);
     expect(
-      tester.getSemantics(find.byType(CheckinResultOverlay)),
+      tester.getSemantics(find.bySemanticsLabel('Kari Nordmann · Buss 2 ✓')),
       isSemantics(
         label: 'Kari Nordmann · Buss 2 ✓',
         isLiveRegion: true,
@@ -313,7 +329,8 @@ void main() {
     tester,
   ) async {
     await pumpScanner(tester);
-    expect(find.text('Buss 2 · Out'), findsOneWidget);
+    expect(find.text('Buss 2'), findsOneWidget);
+    expect(find.text('Out'), findsOneWidget);
     expect(find.text('List'), findsOneWidget);
     expect(find.text('Change bus'), findsOneWidget);
     expect(find.byTooltip('Close'), findsOneWidget);
@@ -324,7 +341,8 @@ void main() {
   testWidgets('the home leg reads Hjem in Norwegian', (tester) async {
     remember('home');
     await pumpScanner(tester, locale: const Locale('no'));
-    expect(find.text('Buss 2 · Hjem'), findsOneWidget);
+    expect(find.text('Buss 2'), findsOneWidget);
+    expect(find.text('Hjem'), findsOneWidget);
     expect(find.text('Liste'), findsOneWidget);
     expect(find.text('Bytt buss'), findsOneWidget);
   });
@@ -332,8 +350,7 @@ void main() {
   testWidgets('the count follows each answer', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpScanner(tester);
-    // Blank until the server has said how many are on board.
-    expect(find.textContaining('/50'), findsNothing);
+    expect(find.text('46/50'), findsOneWidget);
 
     await scanSomeone(tester);
     await dismiss(tester);
@@ -362,6 +379,160 @@ void main() {
     await scanSomeone(tester);
     await dismiss(tester);
     expect(find.text('48/50'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the count shows when the scanner opens', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpScanner(tester);
+    expect(find.text('46/50'), findsOneWidget);
+    expect(find.bySemanticsLabel('46 of 50 on board'), findsOneWidget);
+    expect(api.busListCalls, [('wg-2027', 'bus-2', 'out')]);
+    semantics.dispose();
+  });
+
+  testWidgets('a bus list that fails to load leaves the count to the scans', (
+    tester,
+  ) async {
+    api.onFetchBusList = (_, _, _) =>
+        throw const BusCheckinException(BusCheckinErrorKind.network);
+    await pumpScanner(tester);
+    expect(find.textContaining('/50'), findsNothing);
+    expect(find.byType(CheckinResultOverlay), findsNothing);
+
+    await scanSomeone(tester);
+    await dismiss(tester);
+    expect(find.text('47/50'), findsOneWidget);
+  });
+
+  testWidgets('the leg stays visible at large text', (tester) async {
+    final longBus = BusCheckinBus(
+      id: 'bus-2',
+      name: 'Buss 14 Oslo sentrum',
+      outDepartsAt: testBus2.outDepartsAt,
+      homeDepartsAt: testBus2.homeDepartsAt,
+    );
+    for (final locale in const [Locale('en'), Locale('no')]) {
+      await pumpScanner(
+        tester,
+        accessState: BusCheckinGranted([
+          BusCheckinEvent(
+            slug: 'wg-2027',
+            name: 'Winter Games 2027',
+            legs: const ['out', 'home'],
+            buses: [longBus],
+          ),
+        ]),
+        textScale: 2,
+        locale: locale,
+      );
+      expect(tester.takeException(), isNull, reason: '$locale');
+      final leg = find.text(locale.languageCode == 'en' ? 'Out' : 'Ut');
+      expect(leg, findsOneWidget, reason: '$locale');
+      final screen = Offset.zero & const Size(390, 844);
+      final box = tester.getRect(leg);
+      expect(screen.contains(box.topLeft), isTrue, reason: '$box');
+      expect(screen.contains(box.bottomRight), isTrue, reason: '$box');
+      // Not cut short: the leg's own text lays out on one line, whole.
+      final paragraph = tester.renderObject<RenderParagraph>(leg);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the answer sentence grows at most 1.3 times', (tester) async {
+    await pumpScanner(tester, textScale: 2);
+    api.onScan = (_) => const ScanAnswer(
+      result: ScanResult.expiredPass,
+      onBoard: 47,
+      total: 50,
+    );
+    await scanSomeone(tester);
+    final sentence = find.text(
+      'Member pass expired, ask them to open it again',
+    );
+    expect(
+      MediaQuery.textScalerOf(tester.element(sentence)).scale(10),
+      closeTo(13, 0.001),
+    );
+    // The rest of the answer keeps the reader's size.
+    expect(
+      MediaQuery.textScalerOf(tester.element(find.text('Tap to continue')))
+          .scale(10),
+      20,
+    );
+    await dismiss(tester);
+  });
+
+  testWidgets('while a scan is checking, List and Change bus wait', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final pending = Completer<ScanAnswer>();
+    api.onScan = (_) => pending.future;
+    await pumpScanner(tester);
+    camera.read('v1.kari.1.sig');
+    await tester.pump();
+
+    expect(find.semantics.byLabel('Checking…'), findsOne);
+    for (final label in ['List', 'Change bus']) {
+      expect(
+        tester
+            .widget<TextButton>(find.widgetWithText(TextButton, label))
+            .enabled,
+        isFalse,
+        reason: label,
+      );
+    }
+    await tester.tap(find.text('Change bus'), warnIfMissed: false);
+    await tester.pump();
+    expect(find.byType(BusCheckinScannerScreen), findsOneWidget);
+
+    pending.complete(_kari);
+    await tester.pump();
+    await dismiss(tester);
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'List'))
+          .enabled,
+      isTrue,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('reads after leaving check no one in', (tester) async {
+    await pumpScanner(tester);
+    await tester.tap(find.text('Change bus'));
+    camera.read('v1.kari.1.sig');
+    await tester.pump();
+    camera.read('v1.ola.1.sig');
+    await tester.pumpAndSettle();
+    expect(api.scans, isEmpty);
+
+    // Change bus forgot the bus; choose it again for the second way out.
+    await tester.pumpWidget(const SizedBox());
+    remember('out');
+    camera = FakeScannerCamera();
+    await pumpScanner(tester);
+    await tester.tap(find.byTooltip('Close'));
+    camera.read('v1.kari.1.sig');
+    await tester.pumpAndSettle();
+    expect(api.scans, isEmpty);
+  });
+
+  testWidgets('screen readers reach only the answer while it shows', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpScanner(tester);
+    expect(find.semantics.byLabel('List'), findsOne);
+    expect(find.semantics.byLabel('Buss 2 · Out'), findsOne);
+    await scanSomeone(tester);
+    expect(find.semantics.byLabel('Kari Nordmann · Buss 2 ✓'), findsOne);
+    expect(find.semantics.byLabel('List'), findsNothing);
+    expect(find.semantics.byLabel('Buss 2 · Out'), findsNothing);
+    await dismiss(tester);
+    expect(find.semantics.byLabel('List'), findsOne);
     semantics.dispose();
   });
 
@@ -529,7 +700,7 @@ void main() {
 
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.text('Buss 2 · Out'), findsOneWidget);
+    expect(find.text('Buss 2'), findsOneWidget);
     expect(camera.resumes, 1);
   });
 

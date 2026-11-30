@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:biso/core/theme/premium_theme.dart';
+import 'package:biso/data/models/bus_checkin.dart';
 import 'package:biso/data/services/scanner_camera.dart';
 import 'package:biso/generated/l10n/app_localizations.dart';
 import 'package:biso/presentation/screens/bus_checkin/bus_checkin_gate.dart';
@@ -43,8 +44,20 @@ void main() {
       }),
       busCheckinClockProvider.overrideWithValue(() => now),
       busCheckinUserIdProvider.overrideWithValue('u1'),
-      // The scanner opens over the gate in some of these tests.
+      // The scanner opens over the gate in some of these tests, and fetches
+      // its bus's list for the count.
       scannerCameraFactoryProvider.overrideWithValue(FakeScannerCamera.new),
+      busCheckinApiProvider.overrideWithValue(
+        FakeBusCheckinApi()
+          ..onFetchBusList = (_, busId, leg) => BusList(
+            busId: busId,
+            busName: 'Buss 2',
+            leg: leg,
+            onBoard: 0,
+            total: 0,
+            people: const [],
+          ),
+      ),
     ];
   }
 

@@ -128,9 +128,17 @@ final busCheckinControllerProvider =
 class BusCheckinController extends Notifier<BusCheckinScanState> {
   static const resultDuration = Duration(seconds: 3);
 
-  ScanGate _gate = ScanGate();
+  final ScanGate _gate = ScanGate();
   Timer? _dismissTimer;
   bool _disposed = false;
+
+  /// The member whose answer is on screen: their [memberKey], never the
+  /// code itself.
+  String? _scanKey;
+
+  /// The screen is going away: no more scans, and no clearing that would
+  /// restart the camera on the way out.
+  bool _leaving = false;
 
   @override
   BusCheckinScanState build() {
@@ -142,12 +150,13 @@ class BusCheckinController extends Notifier<BusCheckinScanState> {
   }
 
   Future<void> onDetected(String raw) async {
-    if (state.display is BusCheckinClosed) return;
+    if (_leaving || state.display is BusCheckinClosed) return;
     final code = raw.trim();
     if (code.isEmpty) return;
     final selection = ref.read(busCheckinSelectionProvider);
     if (selection == null) return;
     if (!_gate.admit(code, ref.read(memberPassClockProvider)())) return;
+    _scanKey = memberKey(code);
     if (code.length > maxScanCodeLength) {
       _show(const BusCheckinResult(BusCheckinMessage.invalidPass));
       return;
@@ -162,12 +171,9 @@ class BusCheckinController extends Notifier<BusCheckinScanState> {
         code: code,
       );
       if (_disposed) return;
-      state = BusCheckinScanState(
-        display: state.display,
-        count: BusCheckinCount(onBoard: answer.onBoard, total: answer.total),
-      );
       _show(
         BusCheckinResult(BusCheckinMessage.of(answer.result), answer: answer),
+        count: BusCheckinCount(onBoard: answer.onBoard, total: answer.total),
       );
     } on BusCheckinException catch (error) {
       if (!_disposed) _fail(error.kind);
@@ -183,15 +189,31 @@ class BusCheckinController extends Notifier<BusCheckinScanState> {
     state = BusCheckinScanState(display: state.display, count: count);
   }
 
+  /// The bus list's count when the scanner opens, so "47/50" shows before
+  /// the first scan. A count from an answer is newer, so it is kept.
+  void seedCount(BusCheckinCount count) {
+    if (_disposed || state.count != null) return;
+    state = BusCheckinScanState(display: state.display, count: count);
+  }
+
+  /// The helper is leaving (Close, Change bus, or back to the buses).
+  void leave() {
+    _leaving = true;
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
+  }
+
   void dismiss() {
     _dismissTimer?.cancel();
     _dismissTimer = null;
     final display = state.display;
     if (display is! BusCheckinResult) return;
-    if (display.message.unanswered) {
-      // "Try again" must work: forget who was seen, so the same pass is
-      // asked about again.
-      _gate = ScanGate();
+    final key = _scanKey;
+    _scanKey = null;
+    if (display.message.unanswered && key != null) {
+      // "Try again" must work for this pass. Everyone answered keeps their
+      // 20 s.
+      _gate.forget(key);
     } else {
       _gate.finish();
     }
@@ -229,11 +251,11 @@ class BusCheckinController extends Notifier<BusCheckinScanState> {
   void _display(BusCheckinDisplay display) =>
       state = BusCheckinScanState(display: display, count: state.count);
 
-  void _show(BusCheckinResult result) {
-    _display(result);
+  void _show(BusCheckinResult result, {BusCheckinCount? count}) {
+    state = BusCheckinScanState(display: result, count: count ?? state.count);
     ref.read(scanHapticsProvider)(result.tone);
     _dismissTimer?.cancel();
-    _dismissTimer = Timer(resultDuration, dismiss);
+    _dismissTimer = _leaving ? null : Timer(resultDuration, dismiss);
   }
 
   /// Stops for good: the gate stays busy, so nothing more is scanned.

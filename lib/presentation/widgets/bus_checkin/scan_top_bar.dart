@@ -5,21 +5,30 @@ import '../../../generated/l10n/app_localizations.dart';
 import '../../../providers/bus_checkin/bus_checkin_controller.dart';
 import '../member_pass/pass_colors.dart';
 
-/// The scan screen's top bar on the camera: close, "Buss 2 · Ut", the
-/// on-board count once the server has sent one, and the ways to the bus
-/// list and back to the buses.
+/// The scan screen's top bar on the camera: close, the bus with its leg
+/// ("Buss 2" and "Ut"), the on-board count once it is known, and the ways to
+/// the bus list and back to the buses.
 class BusCheckinTopBar extends StatelessWidget {
   const BusCheckinTopBar({
     super.key,
-    required this.title,
+    required this.busName,
+    required this.leg,
     required this.count,
     required this.onClose,
     required this.onList,
     required this.onChangeBus,
+    this.busy = false,
   });
 
-  final String title;
+  final String busName;
+
+  /// "Ut" or "Hjem". A chip of its own under the name, with the whole row's
+  /// width, so neither a long bus name nor large text hides it.
+  final String leg;
   final BusCheckinCount? count;
+
+  /// A scan is on its way: List and Change bus wait for its answer.
+  final bool busy;
   final VoidCallback onClose;
   final VoidCallback onList;
   final VoidCallback onChangeBus;
@@ -31,6 +40,7 @@ class BusCheckinTopBar extends StatelessWidget {
     final count = this.count;
     final button = TextButton.styleFrom(
       foregroundColor: PassColors.cardInk,
+      disabledForegroundColor: PassColors.cardMuted,
       side: const BorderSide(color: PassColors.cardMuted),
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -57,7 +67,8 @@ class BusCheckinTopBar extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      title,
+                      busName,
+                      semanticsLabel: '$busName · $leg',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleLarge?.copyWith(
@@ -101,16 +112,42 @@ class BusCheckinTopBar extends StatelessWidget {
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    // Read with the bus name above.
+                    ExcludeSemantics(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: PassColors.cardInk.withValues(alpha: 0.2),
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(999),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            leg,
+                            maxLines: 1,
+                            style: text.labelLarge?.copyWith(
+                              color: PassColors.cardInk,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     TextButton.icon(
                       style: button,
-                      onPressed: onList,
+                      onPressed: busy ? null : onList,
                       icon: const Icon(CupertinoIcons.list_bullet, size: 18),
                       label: Text(l10n.busCheckinList),
                     ),
                     TextButton.icon(
                       style: button,
-                      onPressed: onChangeBus,
+                      onPressed: busy ? null : onChangeBus,
                       icon: const Icon(
                         CupertinoIcons.arrow_2_squarepath,
                         size: 18,

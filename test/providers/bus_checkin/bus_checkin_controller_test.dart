@@ -14,6 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_bus_checkin_api.dart';
 
+const _kariOk = ScanAnswer(
+  result: ScanResult.ok,
+  name: 'Kari Nordmann',
+  onBoard: 47,
+  total: 50,
+);
+
 void main() {
   const kari = 'v1.kari.1.sig';
   const ola = 'g1.ola.123456';
@@ -29,13 +36,7 @@ void main() {
   );
 
   setUp(() {
-    api = FakeBusCheckinApi()
-      ..onScan = (_) => const ScanAnswer(
-        result: ScanResult.ok,
-        name: 'Kari Nordmann',
-        onBoard: 47,
-        total: 50,
-      );
+    api = FakeBusCheckinApi()..onScan = (_) => _kariOk;
     haptics = [];
     access = FixedBusCheckinAccess(grantedWinterGames);
   });
@@ -272,6 +273,68 @@ void main() {
       async.flushMicrotasks();
       expect(api.scans, hasLength(2));
       expect(display(c), isA<BusCheckinResult>());
+    });
+  });
+
+  test("an answered member stays gated after someone else's failed scan", () {
+    fakeAsync((async) {
+      final c = container(async);
+      controller(c).onDetected(kari);
+      async.flushMicrotasks();
+      controller(c).dismiss();
+
+      api.onScan = (_) =>
+          throw const BusCheckinException(BusCheckinErrorKind.network);
+      controller(c).onDetected(ola);
+      async.flushMicrotasks();
+      controller(c).dismiss();
+
+      api.onScan = (_) => _kariOk;
+      // Kari was answered a moment ago: still held for 20 s.
+      controller(c).onDetected('v1.kari.2.sig');
+      async.flushMicrotasks();
+      expect(api.scans.map((scan) => scan.$4), [kari, ola]);
+      // Ola's scan got no answer, so Ola can try again at once.
+      controller(c).onDetected(ola);
+      async.flushMicrotasks();
+      expect(api.scans.map((scan) => scan.$4), [kari, ola, ola]);
+    });
+  });
+
+  test("the bus list's count fills an empty count only", () {
+    fakeAsync((async) {
+      final c = container(async);
+      controller(c).seedCount(const BusCheckinCount(onBoard: 46, total: 50));
+      expect(
+        c.read(busCheckinControllerProvider).count,
+        const BusCheckinCount(onBoard: 46, total: 50),
+      );
+
+      controller(c).onDetected(kari);
+      async.flushMicrotasks();
+      // A list that loaded before this answer must not take it back.
+      controller(c).seedCount(const BusCheckinCount(onBoard: 46, total: 50));
+      expect(
+        c.read(busCheckinControllerProvider).count,
+        const BusCheckinCount(onBoard: 47, total: 50),
+      );
+    });
+  });
+
+  test('once leaving, reads are ignored and the answer stays', () {
+    fakeAsync((async) {
+      final c = container(async);
+      controller(c).onDetected(kari);
+      async.flushMicrotasks();
+      controller(c).leave();
+      // No clearing timer: the camera stays off while the screen goes.
+      async.elapse(const Duration(seconds: 10));
+      expect(display(c), isA<BusCheckinResult>());
+
+      controller(c).dismiss();
+      controller(c).onDetected(ola);
+      async.flushMicrotasks();
+      expect(api.scans, hasLength(1));
     });
   });
 

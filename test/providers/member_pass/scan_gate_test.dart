@@ -90,5 +90,26 @@ void main() {
       gate.finish();
       expect(gate.admit(a1, 20000), isTrue);
     });
+
+    test('forget frees that member at once, and only them', () {
+      final gate = ScanGate();
+      expect(gate.admit(b, 0), isTrue);
+      gate.finish();
+      expect(gate.admit(a1, 1000), isTrue);
+      gate.forget(a1);
+      expect(gate.busy, isFalse);
+      // The same member, with this code or a newer one.
+      expect(gate.admit(a2, 2000), isTrue);
+      gate.finish();
+      // Bob is still in his window.
+      expect(gate.admit(b, 3000), isFalse);
+    });
+
+    test('forget takes a member key as well as a code', () {
+      final gate = ScanGate();
+      expect(gate.admit(a1, 0), isTrue);
+      gate.forget(memberKey(a1));
+      expect(gate.admit(a2, 100), isTrue);
+    });
   });
 }

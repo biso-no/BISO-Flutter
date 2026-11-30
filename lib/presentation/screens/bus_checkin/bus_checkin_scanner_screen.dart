@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/navigation_utils.dart';
+import '../../../data/models/bus_checkin.dart';
 import '../../../data/services/scanner_camera.dart';
 import '../../../generated/l10n/app_localizations.dart';
 import '../../../providers/bus_checkin/bus_checkin_controller.dart';
 import '../../../providers/bus_checkin/bus_checkin_providers.dart';
-import '../../widgets/biso/biso.dart';
+import '../../../providers/bus_checkin/bus_list_provider.dart';
 import '../../widgets/bus_checkin/checkin_result_overlay.dart';
+import '../../widgets/bus_checkin/scan_states.dart';
 import '../../widgets/bus_checkin/scan_top_bar.dart';
 import '../../widgets/member_pass/pass_colors.dart';
 import 'bus_checkin_route.dart';
@@ -33,14 +35,20 @@ class _BusCheckinScannerScreenState
   bool _leaving = false;
   bool _sentBack = false;
 
-  void _close() {
+  /// From here on camera reads check no one in.
+  void _leave() {
     _leaving = true;
+    ref.read(busCheckinControllerProvider.notifier).leave();
+  }
+
+  void _close() {
+    _leave();
     context.go('/explore');
   }
 
   void _changeBus() {
     if (_leaving) return;
-    _leaving = true;
+    _leave();
     unawaited(ref.read(busCheckinChoiceProvider.notifier).clear());
     NavigationUtils.safeGoBack(context, fallbackRoute: busCheckinPath);
   }
@@ -51,7 +59,7 @@ class _BusCheckinScannerScreenState
     _sentBack = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _leaving = true;
+      _leave();
       NavigationUtils.safeGoBack(context, fallbackRoute: busCheckinPath);
     });
   }
@@ -66,7 +74,9 @@ class _BusCheckinScannerScreenState
         },
       ),
     );
-    if (closed != null) return _ClosedPage(reason: closed, onClose: _close);
+    if (closed != null) {
+      return BusCheckinClosedPage(reason: closed, onClose: _close);
+    }
 
     final selection = ref.watch(busCheckinSelectionProvider);
     if (!_leaving && selection != null) _shown = selection;
@@ -82,16 +92,16 @@ class _BusCheckinScannerScreenState
     final access = ref.watch(busCheckinAccessProvider).value;
     final choice = ref.watch(busCheckinChoiceProvider);
     if (_leaving || access == null || !choice.hasValue) {
-      return _Waiting(onClose: _close);
+      return BusCheckinWaiting(onClose: _close);
     }
     switch (access) {
       case BusCheckinDenied():
-        return _ClosedPage(
+        return BusCheckinClosedPage(
           reason: BusCheckinCloseReason.noAccess,
           onClose: _close,
         );
       case BusCheckinNotConfigured():
-        return _ClosedPage(
+        return BusCheckinClosedPage(
           reason: BusCheckinCloseReason.notReady,
           onClose: _close,
         );
@@ -100,7 +110,7 @@ class _BusCheckinScannerScreenState
           BusCheckinSignedOut() ||
           BusCheckinCheckFailed():
         _backToBuses();
-        return _Waiting(onClose: _close);
+        return BusCheckinWaiting(onClose: _close);
     }
   }
 }
@@ -132,6 +142,10 @@ class _ScannerViewState extends ConsumerState<_ScannerView>
   bool _foreground = _isForeground(WidgetsBinding.instance.lifecycleState);
   bool _listOpen = false;
 
+  /// Fetches the bus list once, for the count before the first scan.
+  ProviderSubscription<AsyncValue<BusList>>? _seed;
+  bool _seeded = false;
+
   static bool _isForeground(AppLifecycleState? state) =>
       state == null || state == AppLifecycleState.resumed;
 
@@ -139,6 +153,38 @@ class _ScannerViewState extends ConsumerState<_ScannerView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final selection = widget.selection;
+    final seed = ref.listenManual(
+      busListProvider((
+        slug: selection.slug,
+        busId: selection.bus.id,
+        leg: selection.leg.name,
+      )),
+      (_, next) => _seedCount(next),
+      fireImmediately: true,
+    );
+    if (_seeded) {
+      seed.close();
+    } else {
+      _seed = seed;
+    }
+  }
+
+  /// Seeds the count from the first list that loads (R6), then lets the
+  /// list go: answers and the list screen keep the count from there. A list
+  /// that fails leaves the count to the answers.
+  void _seedCount(AsyncValue<BusList> next) {
+    if (_seeded) return;
+    final list = next.value;
+    if (list == null && !next.hasError) return;
+    _seeded = true;
+    if (list != null) {
+      ref
+          .read(busCheckinControllerProvider.notifier)
+          .seedCount(BusCheckinCount(onBoard: list.onBoard, total: list.total));
+    }
+    _seed?.close();
+    _seed = null;
   }
 
   @override
@@ -150,6 +196,7 @@ class _ScannerViewState extends ConsumerState<_ScannerView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _seed?.close();
     unawaited(_guarded(_camera.dispose()));
     super.dispose();
   }
@@ -213,8 +260,11 @@ class _ScannerViewState extends ConsumerState<_ScannerView>
             left: 0,
             right: 0,
             child: BusCheckinTopBar(
-              title: '${widget.selection.bus.name} · $leg',
+              busName: widget.selection.bus.name,
+              leg: leg,
               count: scan.count,
+              // A scan on its way is shown before the helper moves on.
+              busy: display is BusCheckinChecking,
               onClose: widget.onClose,
               onList: () => unawaited(_openList()),
               onChangeBus: widget.onChangeBus,
@@ -228,10 +278,13 @@ class _ScannerViewState extends ConsumerState<_ScannerView>
               child: SafeArea(child: _Message(text: l10n.scannerPointCamera)),
             ),
           if (display is BusCheckinChecking)
-            const Center(
-              child: CupertinoActivityIndicator(
-                radius: 18,
-                color: PassColors.cardInk,
+            Center(
+              child: Semantics(
+                label: l10n.scannerChecking,
+                child: const CupertinoActivityIndicator(
+                  radius: 18,
+                  color: PassColors.cardInk,
+                ),
               ),
             ),
           if (display is BusCheckinResult)
@@ -263,64 +316,4 @@ class _Message extends StatelessWidget {
           ?.copyWith(color: PassColors.cardInk),
     ),
   );
-}
-
-/// While access and the chosen bus load, or while leaving.
-class _Waiting extends StatelessWidget {
-  const _Waiting({required this.onClose});
-
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: PassColors.scannerBackground,
-    body: SafeArea(
-      child: Stack(
-        children: [
-          IconButton(
-            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-            onPressed: onClose,
-            icon: const Icon(CupertinoIcons.xmark, color: PassColors.cardInk),
-          ),
-          const Center(
-            child: CupertinoActivityIndicator(
-              radius: 18,
-              color: PassColors.cardInk,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Scanning has ended (B5). The camera is gone; only leaving is left.
-class _ClosedPage extends StatelessWidget {
-  const _ClosedPage({required this.reason, required this.onClose});
-
-  final BusCheckinCloseReason reason;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final noAccess = reason == BusCheckinCloseReason.noAccess;
-    return BisoPage(
-      title: l10n.busCheckinTitle,
-      largeTitle: false,
-      leading: BisoBackButton(onPressed: onClose),
-      body: Center(
-        child: BisoEmptyState(
-          icon: noAccess
-              ? CupertinoIcons.lock
-              : CupertinoIcons.exclamationmark_triangle,
-          title: noAccess ? l10n.busCheckinAccessLost : l10n.busCheckinNotReady,
-          action: FilledButton(
-            onPressed: onClose,
-            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-          ),
-        ),
-      ),
-    );
-  }
 }

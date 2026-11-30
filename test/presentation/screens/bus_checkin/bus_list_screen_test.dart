@@ -367,8 +367,8 @@ void main() {
       );
     };
     await pump(tester, start: busCheckinScanPath);
-    // No scan has been made, so the bar has no count yet.
-    expect(find.text('2/2'), findsNothing);
+    // The bar starts from the list's count (R6).
+    expect(find.text('1/2'), findsOneWidget);
 
     await tester.tap(find.text('List'));
     await tester.pumpAndSettle();
