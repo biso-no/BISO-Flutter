@@ -8,10 +8,12 @@ import 'package:biso/providers/member_pass/member_pass_provider.dart';
 import 'package:biso/providers/member_pass/scan_display.dart';
 import 'package:biso/providers/member_pass/scanner_controller.dart';
 import 'package:biso/providers/provider_retry.dart';
+import 'package:biso/providers/ui/locale_provider.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/big_events_fakes.dart' show FakeLocale;
 import '../../helpers/fake_bus_checkin_api.dart';
 
 const _kariOk = ScanAnswer(
@@ -41,10 +43,11 @@ void main() {
     access = FixedBusCheckinAccess(grantedWinterGames);
   });
 
-  ProviderContainer container(FakeAsync async) {
+  ProviderContainer container(FakeAsync async, {String locale = 'en'}) {
     final c = ProviderContainer(
       retry: noAutomaticRetry,
       overrides: [
+        localeProvider.overrideWith(() => FakeLocale(locale)),
         busCheckinApiProvider.overrideWithValue(api),
         busCheckinAccessProvider.overrideWith(() => access),
         busCheckinSelectionProvider.overrideWithValue(selection),
@@ -107,6 +110,15 @@ void main() {
       });
     },
   );
+
+  test('scans in the app language', () {
+    fakeAsync((async) {
+      final c = container(async, locale: 'no');
+      controller(c).onDetected(kari);
+      async.flushMicrotasks();
+      expect(api.locales, ['no']);
+    });
+  });
 
   test('the same member within 20 seconds is scanned once', () {
     fakeAsync((async) {

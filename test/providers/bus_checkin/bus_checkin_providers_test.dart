@@ -4,11 +4,13 @@ import 'package:biso/data/models/bus_checkin.dart';
 import 'package:biso/data/services/bus_checkin_api_client.dart';
 import 'package:biso/providers/bus_checkin/bus_checkin_providers.dart';
 import 'package:biso/providers/provider_retry.dart';
+import 'package:biso/providers/ui/locale_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/big_events_fakes.dart' show FakeLocale;
 import '../../helpers/fake_bus_checkin_api.dart';
 
 void main() {
@@ -23,13 +25,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  ProviderContainer container({String? userId = 'u1'}) {
+  ProviderContainer container({String? userId = 'u1', String? locale}) {
     final c = ProviderContainer(
       retry: noAutomaticRetry,
       overrides: [
         busCheckinApiProvider.overrideWithValue(api),
         busCheckinClockProvider.overrideWithValue(() => now),
         busCheckinUserIdProvider.overrideWithValue(userId),
+        if (locale != null)
+          localeProvider.overrideWith(() => FakeLocale(locale)),
       ],
     );
     addTearDown(c.dispose);
@@ -65,6 +69,13 @@ void main() {
         }
       },
     );
+
+    test('asks in the app language', () async {
+      api.onFetchAccess = () => [testWinterGames];
+      await container(locale: 'no').read(busCheckinAccessProvider.future);
+      await container(locale: 'en').read(busCheckinAccessProvider.future);
+      expect(api.locales, ['no', 'en']);
+    });
 
     test('an empty list is no access', () async {
       api.onFetchAccess = () => const [];
@@ -132,6 +143,25 @@ void main() {
         c.read(busCheckinAccessProvider).value,
         BusCheckinGranted([testWinterGames, testSummerCamp]),
       );
+    });
+
+    test('not configured is asked again on the next check', () async {
+      api.onFetchAccess = () => throw const BusCheckinException(
+        BusCheckinErrorKind.notConfigured,
+        statusCode: 503,
+      );
+      final c = container();
+      expect(
+        await c.read(busCheckinAccessProvider.future),
+        const BusCheckinNotConfigured(),
+      );
+
+      // Explore opening again, a minute later: not fresh, so asked again.
+      now = now.add(const Duration(minutes: 1));
+      api.onFetchAccess = () => [testWinterGames];
+      await c.read(busCheckinAccessProvider.notifier).ensureFresh();
+      expect(api.accessCalls, 2);
+      expect(c.read(busCheckinAccessProvider).value, grantedWinterGames);
     });
 
     test('coming back to the app re-checks a stale answer', () async {

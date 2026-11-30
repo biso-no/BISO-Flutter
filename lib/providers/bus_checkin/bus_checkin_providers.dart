@@ -11,6 +11,7 @@ import '../../core/utils/oslo_time.dart';
 import '../../data/models/bus_checkin.dart';
 import '../../data/services/bus_checkin_api_client.dart';
 import '../auth/auth_provider.dart';
+import '../ui/locale_provider.dart';
 
 final busCheckinApiProvider = Provider<BusCheckinApi>(
   (ref) => BusCheckinApiClient(),
@@ -19,6 +20,17 @@ final busCheckinApiProvider = Provider<BusCheckinApi>(
 /// The clock access age and the day's leg are read from. Tests override it.
 final busCheckinClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
+);
+
+/// The language every check-in call asks in: `no`, or `en` for anything
+/// else, as the big events trip asks. Read at each call, so a new language
+/// shows from the next check, list read or scan.
+final busCheckinLocaleProvider = Provider<String>(
+  (ref) => ref.watch(
+    localeProvider.select(
+      (locale) => locale.languageCode == 'no' ? 'no' : 'en',
+    ),
+  ),
 );
 
 /// Who is checking people in: the signed-in user, or null. Separate so tests
@@ -126,18 +138,16 @@ class BusCheckinAccessNotifier extends AsyncNotifier<BusCheckinAccessState> {
     return _check(generation);
   }
 
-  /// Asks the server again if the answer is older than [maxAge], failed, or
-  /// [force] is set. The previous answer stays visible meanwhile, and only a
-  /// definitive answer replaces a grant: when the server cannot be asked,
-  /// check-in keeps working and the next call asks again.
+  /// Asks the server again if the answer is older than [maxAge], failed, is
+  /// "not ready", or [force] is set. The previous answer stays visible
+  /// meanwhile, and only a definitive answer replaces a grant: when the
+  /// server cannot be asked, check-in keeps working and the next call asks
+  /// again.
   Future<void> ensureFresh({bool force = false}) async {
     if (ref.read(busCheckinUserIdProvider) == null) return;
     if (state.isLoading) return;
     final checkedAt = _checkedAt;
-    final fresh =
-        checkedAt != null &&
-        _now().difference(checkedAt) < maxAge &&
-        state.value is! BusCheckinCheckFailed;
+    final fresh = checkedAt != null && _now().difference(checkedAt) < maxAge;
     if (fresh && !force) return;
 
     final generation = _generation;
@@ -157,7 +167,9 @@ class BusCheckinAccessNotifier extends AsyncNotifier<BusCheckinAccessState> {
     final api = ref.read(busCheckinApiProvider);
     BusCheckinAccessState result;
     try {
-      final events = await api.fetchAccess();
+      final events = await api.fetchAccess(
+        locale: ref.read(busCheckinLocaleProvider),
+      );
       result = events.isEmpty
           ? const BusCheckinDenied()
           : BusCheckinGranted(events);
@@ -173,8 +185,12 @@ class BusCheckinAccessNotifier extends AsyncNotifier<BusCheckinAccessState> {
       result = const BusCheckinCheckFailed();
     }
     if (generation == _generation) {
-      // A check that could not be made leaves nothing fresh.
-      _checkedAt = result is BusCheckinCheckFailed ? null : startedAt;
+      // A check that could not be made leaves nothing fresh, and nor does
+      // "not ready": check-in may be set up a minute later (R7).
+      _checkedAt =
+          result is BusCheckinCheckFailed || result is BusCheckinNotConfigured
+          ? null
+          : startedAt;
     }
     return result;
   }

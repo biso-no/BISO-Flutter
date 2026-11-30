@@ -94,9 +94,14 @@ class _BusCheckinGateState extends ConsumerState<BusCheckinGate> {
           child: Text(l10n.memberPassSignIn),
         ),
       ),
+      // Check-in may be set up a minute later (R7): ask again.
       BusCheckinNotConfigured() => BisoEmptyState(
         icon: CupertinoIcons.exclamationmark_triangle,
         title: l10n.busCheckinNotReady,
+        action: FilledButton(
+          onPressed: _retry,
+          child: Text(l10n.tryAgainMessage),
+        ),
       ),
       BusCheckinCheckFailed() => BisoEmptyState(
         icon: CupertinoIcons.wifi_slash,

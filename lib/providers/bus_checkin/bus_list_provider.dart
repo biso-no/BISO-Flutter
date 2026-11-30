@@ -27,7 +27,12 @@ class BusListNotifier extends AsyncNotifier<BusList> {
   @override
   Future<BusList> build() => ref
       .read(busCheckinApiProvider)
-      .fetchBusList(query.slug, query.busId, query.leg);
+      .fetchBusList(
+        query.slug,
+        query.busId,
+        query.leg,
+        locale: ref.read(busCheckinLocaleProvider),
+      );
 
   /// Asks the server again, keeping the current list on screen meanwhile.
   /// While ticks are pending it waits and runs once they are done.
@@ -82,6 +87,7 @@ class BusListNotifier extends AsyncNotifier<BusList> {
             busId: query.busId,
             leg: query.leg,
             participantId: participantId,
+            locale: ref.read(busCheckinLocaleProvider),
             undo: undo,
           );
       if (!ref.mounted) return null;

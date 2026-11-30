@@ -10,12 +10,21 @@ import 'api_auth.dart';
 
 /// The bus check-in endpoints on `apps/api`. The server decides who may work
 /// which bus; the app only asks.
+///
+/// Every call is asked in its `locale` (`no` or `en`; anything else is sent as
+/// `en`), as the big events trip is, so names and sorting follow the app's
+/// language rather than the profile's.
 abstract interface class BusCheckinApi {
   /// The big events and buses I may check people in on.
-  Future<List<BusCheckinEvent>> fetchAccess();
+  Future<List<BusCheckinEvent>> fetchAccess({required String locale});
 
   /// [busId]'s list on [leg] (`out` or `home`).
-  Future<BusList> fetchBusList(String slug, String busId, String leg);
+  Future<BusList> fetchBusList(
+    String slug,
+    String busId,
+    String leg, {
+    required String locale,
+  });
 
   /// Checks the holder of the member pass [code] in on [busId].
   Future<ScanAnswer> scan(
@@ -23,6 +32,7 @@ abstract interface class BusCheckinApi {
     required String busId,
     required String leg,
     required String code,
+    required String locale,
   });
 
   /// Ticks [participantId] on by hand, or off again with [undo].
@@ -31,6 +41,7 @@ abstract interface class BusCheckinApi {
     required String busId,
     required String leg,
     required String participantId,
+    required String locale,
     bool undo = false,
   });
 }
@@ -76,11 +87,22 @@ class BusCheckinApiClient implements BusCheckinApi {
 
   /// How long to wait for a token before giving up as a network failure.
   static const Duration _jwtTimeout = Duration(seconds: 8);
+
+  /// The most a scan may take in all: the token, the request and a 401
+  /// retry (R9). Past it the scan is "No connection", so the helper at the
+  /// door can turn to the list sooner. Ticks and list reads keep their own
+  /// timeouts.
+  static const Duration scanBudget = Duration(seconds: 10);
+
   static final RegExp _safeError = RegExp(r'^[a-z_]{1,40}$');
 
   @override
-  Future<List<BusCheckinEvent>> fetchAccess() async {
-    final body = await _request('GET', '/api/big-events/checkin');
+  Future<List<BusCheckinEvent>> fetchAccess({required String locale}) async {
+    final body = await _request(
+      'GET',
+      '/api/big-events/checkin',
+      query: {'locale': _locale(locale)},
+    );
     final events = body['events'];
     if (events is! List) throw _badBody();
     return [
@@ -89,12 +111,17 @@ class BusCheckinApiClient implements BusCheckinApi {
   }
 
   @override
-  Future<BusList> fetchBusList(String slug, String busId, String leg) async {
+  Future<BusList> fetchBusList(
+    String slug,
+    String busId,
+    String leg, {
+    required String locale,
+  }) async {
     final body = await _request(
       'GET',
       '/api/big-events/checkin/${Uri.encodeComponent(slug)}'
           '/buses/${Uri.encodeComponent(busId)}',
-      query: {'leg': _leg(leg)},
+      query: {'leg': _leg(leg), 'locale': _locale(locale)},
     );
     if (body['bus'] is! Map) throw _badBody();
     return BusList.fromJson(body);
@@ -106,11 +133,14 @@ class BusCheckinApiClient implements BusCheckinApi {
     required String busId,
     required String leg,
     required String code,
+    required String locale,
   }) async {
     final body = await _request(
       'POST',
       '/api/big-events/checkin/${Uri.encodeComponent(slug)}/scan',
+      query: {'locale': _locale(locale)},
       json: {'busId': busId, 'leg': _leg(leg), 'code': code},
+      budget: scanBudget,
     );
     if (body['result'] is! String) throw _badBody();
     return ScanAnswer.fromJson(body);
@@ -122,11 +152,13 @@ class BusCheckinApiClient implements BusCheckinApi {
     required String busId,
     required String leg,
     required String participantId,
+    required String locale,
     bool undo = false,
   }) async {
     final body = await _request(
       'POST',
       '/api/big-events/checkin/${Uri.encodeComponent(slug)}/tick',
+      query: {'locale': _locale(locale)},
       json: {
         'busId': busId,
         'leg': _leg(leg),
@@ -137,6 +169,8 @@ class BusCheckinApiClient implements BusCheckinApi {
     if (body['person'] is! Map) throw _badBody();
     return TickAnswer.fromJson(asMap(body));
   }
+
+  static String _locale(String locale) => locale == 'no' ? 'no' : 'en';
 
   static String _leg(String leg) {
     if (leg != 'out' && leg != 'home') {
@@ -153,8 +187,9 @@ class BusCheckinApiClient implements BusCheckinApi {
     String path, {
     Map<String, String>? query,
     Map<String, Object?>? json,
+    Duration? budget,
   }) async {
-    final response = await _send(method, path, query, json);
+    final response = await _send(method, path, query, json, budget);
     final status = response.statusCode;
     if (status >= 200 && status < 300) {
       final decoded = _decode(response);
@@ -165,22 +200,39 @@ class BusCheckinApiClient implements BusCheckinApi {
   }
 
   /// Sends the request, and once more with a new token when the token that
-  /// was sent is refused. A 401 never ends the session.
+  /// was sent is refused. A 401 never ends the session. With a [budget], all
+  /// of it must be done within that time: past it the request is a network
+  /// failure, and a 401 that comes later is not retried.
   Future<http.Response> _send(
     String method,
     String path,
     Map<String, String>? query,
     Map<String, Object?>? json,
+    Duration? budget,
   ) async {
     final client = _httpClient ?? http.Client();
     final shouldClose = _httpClient == null;
-    try {
+    var overBudget = false;
+    Future<http.Response> attempt() async {
       final jwt = await _jwtProvider().timeout(_jwtTimeout);
       final response = await _sendOnce(client, method, path, query, json, jwt);
-      if (response.statusCode != 401 || jwt == null) return response;
+      if (response.statusCode != 401 || jwt == null || overBudget) {
+        return response;
+      }
       _invalidateJwt();
       final fresh = await _jwtProvider().timeout(_jwtTimeout);
       return await _sendOnce(client, method, path, query, json, fresh);
+    }
+
+    try {
+      if (budget == null) return await attempt();
+      return await attempt().timeout(
+        budget,
+        onTimeout: () {
+          overBudget = true;
+          throw TimeoutException('over budget', budget);
+        },
+      );
     } on TimeoutException {
       throw const BusCheckinException(BusCheckinErrorKind.network);
     } on http.ClientException {
@@ -239,7 +291,8 @@ class BusCheckinApiClient implements BusCheckinApi {
       (429, _) => BusCheckinErrorKind.rateLimited,
       (400, 'not_on_bus') => BusCheckinErrorKind.notOnBus,
       (400, _) => BusCheckinErrorKind.invalid,
-      (503, _) => BusCheckinErrorKind.notConfigured,
+      // Only the api's own token: a gateway's 503 is a failure to retry.
+      (503, 'not_configured') => BusCheckinErrorKind.notConfigured,
       _ => BusCheckinErrorKind.server,
     };
     return BusCheckinException(kind, statusCode: status);

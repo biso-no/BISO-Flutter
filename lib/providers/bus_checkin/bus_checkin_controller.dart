@@ -169,6 +169,7 @@ class BusCheckinController extends Notifier<BusCheckinScanState> {
         busId: selection.bus.id,
         leg: selection.leg.name,
         code: code,
+        locale: ref.read(busCheckinLocaleProvider),
       );
       if (_disposed) return;
       _show(

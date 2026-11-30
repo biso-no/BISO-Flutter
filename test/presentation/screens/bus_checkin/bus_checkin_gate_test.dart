@@ -242,6 +242,12 @@ void main() {
     expect(access.forcedCalls, [true, true]);
   });
 
+  testWidgets('not ready can be tried again', (tester) async {
+    await pumpGate(tester, const BusCheckinNotConfigured());
+    await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
+    expect(access.forcedCalls, [true, true]);
+  });
+
   testWidgets('builds cleanly in both themes and at large text', (
     tester,
   ) async {

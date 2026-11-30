@@ -14,12 +14,14 @@ import 'package:biso/providers/bus_checkin/bus_checkin_providers.dart';
 import 'package:biso/providers/big_events/big_event_screen_providers.dart';
 import 'package:biso/providers/member_pass/scanner_controller.dart';
 import 'package:biso/providers/provider_retry.dart';
+import 'package:biso/providers/ui/locale_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/big_events_fakes.dart' show FakeLocale;
 import '../../../helpers/fake_bus_checkin_api.dart';
 import '../../../helpers/fake_member_pass_api.dart' show FakeScannerCamera;
 
@@ -118,6 +120,9 @@ void main() {
             () => leg == 'home' ? testHomeDay : testOutDay,
           ),
           busCheckinUserIdProvider.overrideWithValue('u1'),
+          localeProvider.overrideWith(
+            () => FakeLocale((locale ?? const Locale('en')).languageCode),
+          ),
           scanHapticsProvider.overrideWithValue((_) {}),
           scannerCameraFactoryProvider.overrideWithValue(FakeScannerCamera.new),
           bigEventLinkOpenerProvider.overrideWithValue((uri) async {
@@ -234,6 +239,27 @@ void main() {
     expect(api.ticks.last, ('wg-2027', 'bus-2', 'out', 'p1', true));
     expect(find.text('1 of 2 on board'), findsOneWidget);
     expect(find.text('Missing (1)'), findsOneWidget);
+  });
+
+  testWidgets('reads and ticks in the app language', (tester) async {
+    api.onFetchBusList = (_, _, _) => _list([kari]);
+    api.onTick = (_, _) async => TickAnswer(
+      person: _person(
+        'p1',
+        'Kari Nordmann',
+        checkedIn: true,
+        at: DateTime.utc(2027, 1, 24, 13, 10),
+        method: BusCheckinMethod.manual,
+      ),
+      onBoard: 1,
+      total: 1,
+    );
+    await pump(tester, locale: const Locale('no'));
+    await tester.tap(find.text('Sjekk inn'));
+    await tester.pumpAndSettle();
+    expect(api.ticks, hasLength(1));
+    // The first read, the tick and the read after it.
+    expect(api.locales, ['no', 'no', 'no']);
   });
 
   testWidgets('a failed tick says so and keeps the row', (tester) async {

@@ -20,20 +20,30 @@ class FakeBusCheckinApi implements BusCheckinApi {
   ) => _unset('onTick');
 
   int accessCalls = 0;
+
+  /// The language each call asked in, in order.
+  final locales = <String>[];
   final busListCalls = <(String slug, String busId, String leg)>[];
   final scans = <(String slug, String busId, String leg, String code)>[];
   final ticks =
       <(String slug, String busId, String leg, String participantId, bool)>[];
 
   @override
-  Future<List<BusCheckinEvent>> fetchAccess() async {
+  Future<List<BusCheckinEvent>> fetchAccess({required String locale}) async {
     accessCalls++;
+    locales.add(locale);
     return onFetchAccess();
   }
 
   @override
-  Future<BusList> fetchBusList(String slug, String busId, String leg) async {
+  Future<BusList> fetchBusList(
+    String slug,
+    String busId,
+    String leg, {
+    required String locale,
+  }) async {
     busListCalls.add((slug, busId, leg));
+    locales.add(locale);
     return onFetchBusList(slug, busId, leg);
   }
 
@@ -43,8 +53,10 @@ class FakeBusCheckinApi implements BusCheckinApi {
     required String busId,
     required String leg,
     required String code,
+    required String locale,
   }) async {
     scans.add((slug, busId, leg, code));
+    locales.add(locale);
     return onScan(code);
   }
 
@@ -54,9 +66,11 @@ class FakeBusCheckinApi implements BusCheckinApi {
     required String busId,
     required String leg,
     required String participantId,
+    required String locale,
     bool undo = false,
   }) async {
     ticks.add((slug, busId, leg, participantId, undo));
+    locales.add(locale);
     return onTick(participantId, undo);
   }
 }

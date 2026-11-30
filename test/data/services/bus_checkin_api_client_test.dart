@@ -34,7 +34,7 @@ void main() {
   late List<http.Request> sent;
 
   BusCheckinApiClient clientWith(
-    http.Response Function(http.Request request) respond, {
+    FutureOr<http.Response> Function(http.Request request) respond, {
     Future<String?> Function()? jwt,
     void Function()? invalidate,
   }) {
@@ -70,7 +70,7 @@ void main() {
         ],
       }, 200),
     );
-    final events = await client.fetchAccess();
+    final events = await client.fetchAccess(locale: 'en');
     expect(sent.single.method, 'GET');
     expect(sent.single.url.path, endsWith('/api/big-events/checkin'));
     expect(events.single.slug, 'wg-2027');
@@ -95,10 +95,15 @@ void main() {
         'people': [personJson(rodeOut: true), personJson(checkedIn: true)],
       }, 200),
     );
-    final list = await client.fetchBusList('wg-2027', 'b1', 'home');
+    final list = await client.fetchBusList(
+      'wg-2027',
+      'b1',
+      'home',
+      locale: 'en',
+    );
     expect(
       sent.single.url.toString(),
-      endsWith('/api/big-events/checkin/wg-2027/buses/b1?leg=home'),
+      endsWith('/api/big-events/checkin/wg-2027/buses/b1?leg=home&locale=en'),
     );
     expect(list.onBoard, 1);
     expect(list.total, 2);
@@ -123,6 +128,7 @@ void main() {
       busId: 'b1',
       leg: 'out',
       code: 'c',
+      locale: 'en',
     );
     expect(scan.result, ScanResult.wrongBus);
     expect(scan.name, 'Ada Lovelace');
@@ -142,10 +148,45 @@ void main() {
       busId: 'b1',
       leg: 'out',
       participantId: 'p1',
+      locale: 'en',
     );
     expect(tick.person.checkedIn, isTrue);
     expect(tick.onBoard, 4);
     expect(tick.total, 9);
+  });
+
+  test('asks in the app language on every call: no, else en', () async {
+    final client = clientWith(
+      (request) => switch (request.url.pathSegments.last) {
+        'checkin' => json({'events': <Object>[]}, 200),
+        'scan' => json({'result': 'ok', 'onBoard': 1, 'total': 2}, 200),
+        'tick' => json({'person': personJson(), 'onBoard': 1, 'total': 2}, 200),
+        _ => json({
+          'bus': {'id': 'b', 'name': 'Buss 1', 'leg': 'out'},
+          'onBoard': 0,
+          'total': 0,
+          'people': <Object>[],
+        }, 200),
+      },
+    );
+    for (final locale in ['no', 'en', 'de']) {
+      await client.fetchAccess(locale: locale);
+      await client.fetchBusList('s', 'b', 'out', locale: locale);
+      await client.scan('s', busId: 'b', leg: 'out', code: 'c', locale: locale);
+      await client.tick(
+        's',
+        busId: 'b',
+        leg: 'out',
+        participantId: 'p1',
+        locale: locale,
+      );
+    }
+    expect(sent.map((request) => request.url.queryParameters['locale']), [
+      ...List.filled(4, 'no'),
+      ...List.filled(8, 'en'),
+    ]);
+    // The leg is still sent beside it.
+    expect(sent[1].url.queryParameters['leg'], 'out');
   });
 
   test('unknown scan results are treated as invalid_pass', () async {
@@ -157,7 +198,13 @@ void main() {
         'total': 2,
       }, 200),
     );
-    final scan = await client.scan('s', busId: 'b', leg: 'out', code: 'c');
+    final scan = await client.scan(
+      's',
+      busId: 'b',
+      leg: 'out',
+      code: 'c',
+      locale: 'en',
+    );
     expect(scan.result, ScanResult.invalidPass);
     expect(ScanResult.fromToken('expired_pass'), ScanResult.expiredPass);
     expect(BusCheckinMethod.fromToken('telepathy'), isNull);
@@ -172,7 +219,7 @@ void main() {
       final client = clientWith(
         (_) => body == null ? http.Response('', status) : json(body, status),
       );
-      await expectLater(client.fetchAccess(), failsWith(kind));
+      await expectLater(client.fetchAccess(locale: 'en'), failsWith(kind));
     }
 
     await expectKind(403, {'error': 'no_access'}, BusCheckinErrorKind.noAccess);
@@ -198,13 +245,179 @@ void main() {
     }, BusCheckinErrorKind.unauthorized);
 
     await expectLater(
-      clientWith((_) => throw http.ClientException('down')).fetchAccess(),
+      clientWith((_) => throw http.ClientException('down'))
+          .fetchAccess(locale: 'en'),
       failsWith(BusCheckinErrorKind.network),
     );
     await expectLater(
-      clientWith((_) => json({'nope': 1}, 200)).fetchAccess(),
+      clientWith((_) => json({'nope': 1}, 200)).fetchAccess(locale: 'en'),
       failsWith(BusCheckinErrorKind.server),
     );
+  });
+
+  test('only a 503 not_configured is not configured; other 503s are server '
+      'failures to retry', () async {
+    Future<void> expectScanKind(
+      Map<String, Object?>? body,
+      BusCheckinErrorKind kind,
+    ) async {
+      final client = clientWith(
+        (_) => body == null ? http.Response('', 503) : json(body, 503),
+      );
+      await expectLater(
+        client.scan('s', busId: 'b', leg: 'out', code: 'c', locale: 'en'),
+        failsWith(kind),
+      );
+    }
+
+    await expectScanKind({
+      'error': 'not_configured',
+    }, BusCheckinErrorKind.notConfigured);
+    // A gateway or load balancer in the way: no token, or another one.
+    await expectScanKind(null, BusCheckinErrorKind.server);
+    await expectScanKind({'error': 'unavailable'}, BusCheckinErrorKind.server);
+    await expectLater(
+      clientWith((_) => http.Response('Service Unavailable', 503))
+          .fetchAccess(locale: 'en'),
+      failsWith(BusCheckinErrorKind.server),
+    );
+  });
+
+  group('a scan has 10 s in all', () {
+    Matcher isKind(BusCheckinErrorKind kind) =>
+        isA<BusCheckinException>().having((e) => e.kind, 'kind', kind);
+
+    test('a slow answer is no connection after 10 s', () {
+      fakeAsync((async) {
+        final client = clientWith(
+          (_) => Future.delayed(
+            const Duration(seconds: 15),
+            () => json({'result': 'ok', 'onBoard': 1, 'total': 2}, 200),
+          ),
+        );
+        Object? failure;
+        client
+            .scan('s', busId: 'b', leg: 'out', code: 'c', locale: 'en')
+            .then<void>((_) {}, onError: (Object e) => failure = e);
+        async.elapse(const Duration(milliseconds: 9900));
+        expect(failure, isNull);
+        async.elapse(const Duration(milliseconds: 100));
+        expect(failure, isKind(BusCheckinErrorKind.network));
+        async.elapse(const Duration(seconds: 30));
+      });
+    });
+
+    test('the token wait and the 401 retry count toward the same 10 s', () {
+      fakeAsync((async) {
+        var calls = 0;
+        var invalidated = 0;
+        final client = clientWith(
+          (_) => Future.delayed(
+            const Duration(seconds: 3),
+            () => ++calls == 1
+                ? json({'error': 'unauthorized'}, 401)
+                : json({'result': 'ok', 'onBoard': 1, 'total': 2}, 200),
+          ),
+          jwt: () => Future.delayed(const Duration(seconds: 2), () => 'jwt'),
+          invalidate: () => invalidated++,
+        );
+        Object? failure;
+        client
+            .scan('s', busId: 'b', leg: 'out', code: 'c', locale: 'en')
+            .then<void>((_) {}, onError: (Object e) => failure = e);
+        // Token 2 s, refused at 5 s, a fresh token at 7 s, its answer at 10 s.
+        async.elapse(const Duration(milliseconds: 9999));
+        expect(invalidated, 1);
+        expect(sent, hasLength(2));
+        expect(failure, isNull);
+        async.elapse(const Duration(milliseconds: 1));
+        expect(failure, isKind(BusCheckinErrorKind.network));
+        async.elapse(const Duration(seconds: 30));
+      });
+    });
+
+    test('a 401 that comes after the 10 s is not retried', () {
+      fakeAsync((async) {
+        var invalidated = 0;
+        final client = clientWith(
+          (_) => Future.delayed(
+            const Duration(seconds: 11),
+            () => json({'error': 'unauthorized'}, 401),
+          ),
+          invalidate: () => invalidated++,
+        );
+        Object? failure;
+        client
+            .scan('s', busId: 'b', leg: 'out', code: 'c', locale: 'en')
+            .then<void>((_) {}, onError: (Object e) => failure = e);
+        async.elapse(const Duration(seconds: 10));
+        expect(failure, isKind(BusCheckinErrorKind.network));
+        async.elapse(const Duration(seconds: 30));
+        expect(sent, hasLength(1));
+        expect(invalidated, 0);
+      });
+    });
+
+    test('ticks and list reads keep their own, longer timeouts', () {
+      fakeAsync((async) {
+        final client = clientWith(
+          (request) => Future.delayed(
+            const Duration(seconds: 15),
+            () => request.url.path.endsWith('/tick')
+                ? json({'person': personJson(), 'onBoard': 1, 'total': 2}, 200)
+                : json({
+                    'bus': {'id': 'b', 'name': 'Buss 1', 'leg': 'out'},
+                    'onBoard': 1,
+                    'total': 2,
+                    'people': <Object>[],
+                  }, 200),
+          ),
+        );
+        Object? tick;
+        Object? list;
+        client
+            .tick(
+              's',
+              busId: 'b',
+              leg: 'out',
+              participantId: 'p1',
+              locale: 'en',
+            )
+            .then<void>(
+              (answer) => tick = answer,
+              onError: (Object e) => tick = e,
+            );
+        client
+            .fetchBusList('s', 'b', 'out', locale: 'en')
+            .then<void>(
+              (answer) => list = answer,
+              onError: (Object e) => list = e,
+            );
+        async.elapse(const Duration(seconds: 15));
+        expect(tick, isA<TickAnswer>());
+        expect(list, isA<BusList>());
+      });
+    });
+
+    test('a scan that answers in time is not cut short', () {
+      fakeAsync((async) {
+        final client = clientWith(
+          (_) => Future.delayed(
+            const Duration(milliseconds: 9900),
+            () => json({'result': 'ok', 'onBoard': 1, 'total': 2}, 200),
+          ),
+        );
+        Object? outcome;
+        client
+            .scan('s', busId: 'b', leg: 'out', code: 'c', locale: 'en')
+            .then<void>(
+              (answer) => outcome = answer,
+              onError: (Object e) => outcome = e,
+            );
+        async.elapse(const Duration(seconds: 30));
+        expect(outcome, isA<ScanAnswer>());
+      });
+    });
   });
 
   test('retries a 401 once with a fresh token', () async {
@@ -217,7 +430,7 @@ void main() {
       jwt: () async => 'jwt-$calls',
       invalidate: () => invalidated++,
     );
-    expect(await client.fetchAccess(), isEmpty);
+    expect(await client.fetchAccess(locale: 'en'), isEmpty);
     expect(invalidated, 1);
     expect(sent.map((r) => r.headers['Authorization']), [
       'Bearer jwt-0',
@@ -229,7 +442,13 @@ void main() {
     var client = clientWith(
       (_) => json({'result': 'ok', 'onBoard': 1, 'total': 2}, 200),
     );
-    await client.scan('wg 2027', busId: 'b/1', leg: 'home', code: 'abc');
+    await client.scan(
+      'wg 2027',
+      busId: 'b/1',
+      leg: 'home',
+      code: 'abc',
+      locale: 'en',
+    );
     final scan = sent.single;
     expect(scan.method, 'POST');
     expect(scan.url.path, endsWith('/api/big-events/checkin/wg%202027/scan'));
@@ -250,6 +469,7 @@ void main() {
       leg: 'out',
       participantId: 'p1',
       undo: true,
+      locale: 'en',
     );
     expect(sent.single.url.path, endsWith('/wg-2027/tick'));
     expect(jsonDecode(sent.single.body), {
@@ -260,11 +480,11 @@ void main() {
     });
 
     expect(
-      () => client.fetchBusList('s', 'b', 'sideways'),
+      () => client.fetchBusList('s', 'b', 'sideways', locale: 'en'),
       throwsArgumentError,
     );
     expect(
-      () => client.scan('s', busId: 'b', leg: 'x', code: 'c'),
+      () => client.scan('s', busId: 'b', leg: 'x', code: 'c', locale: 'en'),
       throwsArgumentError,
     );
   });
@@ -276,10 +496,9 @@ void main() {
         jwt: () => Completer<String?>().future,
       );
       Object? failure;
-      client.fetchAccess().then<void>(
-        (_) {},
-        onError: (Object e) => failure = e,
-      );
+      client
+          .fetchAccess(locale: 'en')
+          .then<void>((_) {}, onError: (Object e) => failure = e);
       async.elapse(const Duration(seconds: 7));
       expect(failure, isNull);
       async.elapse(const Duration(seconds: 1));
