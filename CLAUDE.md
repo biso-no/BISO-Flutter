@@ -721,27 +721,40 @@ const String AI_API_URL = 'https://68233095312e736521e7.appwrite.biso.no/';
 #### 🧳 Big events (Winter Games trip screen)
 - **The trip screen for a big event**: countdown, buses, room, Now/Next, programme, updates,
   checklist, practical info, contacts and links, arranged by phase (before, during, going home,
-  after). It reads `apps/api` `GET /api/big-events` (the Home card) and
+  after; the going-home day keeps the Programme, Practical info and Updates tiles, R15). It reads
+  `apps/api` `GET /api/big-events?locale=` (the Home card) and
   `GET /api/big-events/<slug>?locale=` (the trip view). The server decides what a student may see
   and which phase it is; the app only draws the view (`BigEventsApiClient`).
 - **The saved trip shows first, then the screen refreshes in the background.** A failed fetch
-  (network, server or a token hiccup) keeps the saved view, marked with when it was saved.
+  (network, server, a token hiccup, the route not deployed yet, or anything unexpected) keeps the
+  saved view, marked with when it was saved, on the trip screen and its pages. A view saved on an
+  earlier Oslo day leaves out Now / Next and today's programme.
 - **The offline cache is per account and per language** (`BigEventCache`, SharedPreferences keys
   `big_event_view_<userId>_<slug>_<locale>`). It is cleared on not-participant and not-found, and
-  another account's views are dropped the first time a new account uses it.
-- **Refreshes on resume and every 5 minutes, only while the app is in front**, and again when the
-  language or the account changes.
+  another account's views are dropped the first time a new account uses it. The Home list is kept
+  too (`big_event_list_<userId>`), and a list that loads saves each listed trip in the background,
+  so a student who has only seen Home can still open the trip offline (R14).
+- **Nothing outlives the trip** (R17): saved views, list entries and checklist ticks go once the
+  trip ended more than 7 days ago (when the server hides it), and sign-out, or clearing every
+  session, forgets the account's all (`BigEventCache.clearAccount`, called by `AuthNotifier`). A
+  saved trip holds roommates' names and contact phones.
+- **Refreshes on resume and every 5 minutes.** The 5-minute timer is the part that checks the app
+  is in front; coming back to the front always fetches. Again when the language or the account
+  changes, and when a link or push to the trip, or one of its pages, arrives while it is open
+  (R16).
 - **A 401 never signs the student out.** It counts as a token hiccup: the saved view stays.
 - **Checklist ticks live on the device, per account** (`big_event_checklist_<userId>_<slug>`), not
   on the server. Automatic items ("Ticket connected", "Membership valid") come from the data and
   cannot be tapped.
-- **Pinned Important updates go on top**, then the rest, newest first.
+- **Pinned Important updates stay on top until the trip ends**, then the rest, newest first. On
+  the going-home day they come right after the home bus.
 - **The room heading never uses the room name** (imported rooms are named after a person); it
   shows the number and the roommates.
 - **Neutral words when the event has no travel** ("event", not "trip": `BigEventView.travel`).
 - **All times are in Oslo time** (`lib/core/utils/oslo_time.dart`), whatever the phone's zone.
-- **Home card**: `lib/presentation/widgets/home/home_big_event_card.dart`, the first sliver on Home.
-  It shows nothing signed out, on a failure, or for a hidden phase.
+- **Home card**: `lib/presentation/widgets/home/home_big_event_card.dart`, the first sliver on Home,
+  and the way into the trip. It refetches when the app resumes and keeps the last list offline
+  (R14); it shows nothing signed out, for a hidden phase, or on a failure with nothing saved.
 - **Removed**: the old "Your bus" card and its Appwrite segment service. Buses now come from the
   trip view.
 - **Location**: `lib/providers/big_events/` (view, checklist, screen providers),
@@ -752,7 +765,7 @@ const String AI_API_URL = 'https://68233095312e736521e7.appwrite.biso.no/';
   inside the shell. Deep links: `biso://big-event?slug=<slug>` and
   `https://biso.no/app/big-events/<slug>`. A push tap goes through `announcementRouteForData`
   and its `deep_link`.
-- **Spec**: BISO-Sites `docs/superpowers/specs/2026-11-24-big-events-design.md` (D8, D11).
+- **Spec**: BISO-Sites `docs/superpowers/specs/2026-11-24-big-events-design.md` (D8, D11, D13).
   Backend: BISO-Sites `packages/shared/big-events/view/` and `apps/api/src/app/api/big-events/`.
 
 #### 💼 Jobs/Volunteer Board

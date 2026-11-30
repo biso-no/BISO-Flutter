@@ -1,5 +1,4 @@
 import '../../widgets/home/discovery_sections.dart';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
