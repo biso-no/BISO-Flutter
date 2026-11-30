@@ -56,6 +56,10 @@ class BigEventsApiClient implements BigEventsApi {
   final ApiJwtInvalidator _invalidateJwt;
 
   static const Duration _timeout = Duration(seconds: 20);
+
+  /// How long to wait for a token. On a weak signal the screen already has a
+  /// saved trip to show; it should not wait 20 s for a token first.
+  static const Duration _jwtTimeout = Duration(seconds: 8);
   static final RegExp _safeError = RegExp(r'^[a-z_]{1,40}$');
 
   @override
@@ -100,16 +104,17 @@ class BigEventsApiClient implements BigEventsApi {
   }
 
   /// Sends the request, and once more with a new token when the token that
-  /// was sent is refused. A 401 never ends the session.
+  /// was sent is refused. A 401 never ends the session. A token that takes
+  /// longer than [_jwtTimeout] is a network failure.
   Future<http.Response> _send(String path, Map<String, String>? query) async {
     final client = _httpClient ?? http.Client();
     final shouldClose = _httpClient == null;
     try {
-      final jwt = await _jwtProvider();
+      final jwt = await _jwtProvider().timeout(_jwtTimeout);
       final response = await _sendOnce(client, path, query, jwt);
       if (response.statusCode != 401 || jwt == null) return response;
       _invalidateJwt();
-      final fresh = await _jwtProvider();
+      final fresh = await _jwtProvider().timeout(_jwtTimeout);
       return await _sendOnce(client, path, query, fresh);
     } on TimeoutException {
       throw const BigEventsApiException(BigEventsApiErrorKind.network);

@@ -29,6 +29,13 @@ final bigEventsTimerProvider =
       (ref) => Timer.periodic,
     );
 
+/// Whether the app is in front. The timer fetches only then; coming back to
+/// the front fetches anyway. Tests override it, or drive the binding.
+final bigEventsAppResumedProvider = Provider<bool Function()>(
+  (ref) =>
+      () => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+);
+
 /// How often an open trip view fetches again.
 const bigEventRefreshEvery = Duration(minutes: 5);
 
@@ -64,62 +71,93 @@ final myBigEventsProvider = FutureProvider.autoDispose<List<BigEventSummary>>((
 
 /// What the trip screen shows.
 ///
-/// A [view] with [cachedAt] set is the last good view, saved at that time,
-/// shown because a fetch just failed with [error] (`network` or `server`).
-/// An [error] without a [view] is a state of its own: sign in, not on the
-/// list, over, or unavailable.
+/// A [view] with [cachedAt] set was saved on this device at that time. With
+/// [refreshing], a fetch is running behind it; otherwise the fetch failed
+/// with [error] (`network`, `server`, or `unauthorized` while signed in).
+/// An [error] without a [view] is a state of its own: signed out
+/// (`unauthorized`), not on the list, over, unavailable, or a failure with
+/// nothing saved.
 class BigEventViewState extends Equatable {
-  const BigEventViewState({this.view, this.cachedAt, this.error});
+  const BigEventViewState({
+    this.view,
+    this.cachedAt,
+    this.error,
+    this.refreshing = false,
+  });
 
   final BigEventView? view;
   final DateTime? cachedAt;
   final BigEventsApiErrorKind? error;
+  final bool refreshing;
 
   @override
-  List<Object?> get props => [view, cachedAt, error];
+  List<Object?> get props => [view, cachedAt, error, refreshing];
 }
 
 /// One student's trip view of an event, in the app language.
 ///
-/// Fetches again when the app returns to the foreground, every
-/// [bigEventRefreshEvery] while watched, and when the language or the student
-/// changes. A fetch that fails on the network or the server shows the last
-/// good view from [BigEventCache] instead, marked with when it was saved.
+/// A first look (opening the screen, another student, another language)
+/// shows the view saved on this device at once, then the fetched one. A fetch
+/// that fails on the network, the server or the token keeps the saved view
+/// (this language's, else the other's), marked with when it was saved.
+///
+/// Fetches again when the app returns to the front, every
+/// [bigEventRefreshEvery] while watched and in front, and when the language
+/// or the student changes.
 class BigEventViewNotifier extends AsyncNotifier<BigEventViewState> {
   BigEventViewNotifier(this.slug);
 
   final String slug;
 
+  /// Whether the next build comes from [refresh]. It keeps the view on
+  /// screen rather than showing the saved one first.
+  bool _nextBuildRefreshes = false;
+
   @override
   Future<BigEventViewState> build() async {
     final userId = ref.watch(bigEventsUserIdProvider);
     final locale = ref.watch(localeProvider.select(_apiLocale));
+    final refreshes = _nextBuildRefreshes;
+    _nextBuildRefreshes = false;
     if (userId == null || userId.isEmpty) {
       return const BigEventViewState(error: BigEventsApiErrorKind.unauthorized);
     }
 
     final build = _ViewBuild(userId: userId, locale: locale);
-    final lifecycle = AppLifecycleListener(onResume: _refreshUnlessLoading);
-    final ticker = ref.watch(bigEventsTimerProvider)(
-      bigEventRefreshEvery,
-      (_) => _refreshUnlessLoading(),
-    );
+    final inFront = ref.watch(bigEventsAppResumedProvider);
+    final lifecycle = AppLifecycleListener(onResume: _refreshWhenIdle);
+    final ticker = ref.watch(bigEventsTimerProvider)(bigEventRefreshEvery, (_) {
+      if (inFront()) _refreshWhenIdle();
+    });
     ref.onDispose(() {
       build.live = false;
       lifecycle.dispose();
       ticker.cancel();
     });
 
-    return _load(
-      build,
-      api: ref.watch(bigEventsApiProvider),
-      cache: ref.watch(bigEventCacheProvider),
-      now: ref.watch(bigEventsClockProvider),
-    );
+    final api = ref.watch(bigEventsApiProvider);
+    final cache = ref.watch(bigEventCacheProvider);
+    final now = ref.watch(bigEventsClockProvider);
+
+    if (!refreshes) {
+      final saved = await cache.read(userId, slug, locale);
+      // Shown while this build fetches; its result replaces it.
+      if (saved != null && _stillFor(build)) {
+        state = AsyncData(
+          BigEventViewState(
+            view: saved.view,
+            cachedAt: saved.savedAt,
+            refreshing: true,
+          ),
+        );
+      }
+    }
+    return _fetch(build, api: api, cache: cache, now: now);
   }
 
   /// Fetches again, keeping the current view on screen meanwhile.
   Future<void> refresh() async {
+    _nextBuildRefreshes = true;
     ref.invalidateSelf();
     try {
       await future;
@@ -128,11 +166,12 @@ class BigEventViewNotifier extends AsyncNotifier<BigEventViewState> {
     }
   }
 
-  void _refreshUnlessLoading() {
-    if (!state.isLoading) unawaited(refresh());
+  void _refreshWhenIdle() {
+    final busy = state.isLoading || (state.value?.refreshing ?? false);
+    if (!busy) unawaited(refresh());
   }
 
-  Future<BigEventViewState> _load(
+  Future<BigEventViewState> _fetch(
     _ViewBuild build, {
     required BigEventsApi api,
     required BigEventCache cache,
@@ -147,12 +186,11 @@ class BigEventViewNotifier extends AsyncNotifier<BigEventViewState> {
       return BigEventViewState(view: view);
     } on BigEventsApiException catch (e) {
       switch (e.kind) {
-        case BigEventsApiErrorKind.network || BigEventsApiErrorKind.server:
-          // A build the student has left is dropped anyway; reading would
-          // sweep the next student's saved views as another account's.
-          final saved = _stillFor(build)
-              ? await cache.read(userId, slug, locale)
-              : null;
+        // A 401 here is a token hiccup: the student is signed in.
+        case BigEventsApiErrorKind.network ||
+            BigEventsApiErrorKind.server ||
+            BigEventsApiErrorKind.unauthorized:
+          final saved = await _saved(build, cache);
           return BigEventViewState(
             view: saved?.view,
             cachedAt: saved?.savedAt,
@@ -162,18 +200,31 @@ class BigEventViewNotifier extends AsyncNotifier<BigEventViewState> {
             BigEventsApiErrorKind.notFound:
           await cache.clear(userId, slug);
           return BigEventViewState(error: e.kind);
-        case BigEventsApiErrorKind.unauthorized ||
-            BigEventsApiErrorKind.notDeployed:
+        case BigEventsApiErrorKind.notDeployed:
           return BigEventViewState(error: e.kind);
       }
     }
+  }
+
+  /// The view to show after a failed fetch: the one saved in this language,
+  /// else in the other (a language switch on the bus). Not read for a build
+  /// the student has left: it is dropped anyway, and reading would sweep the
+  /// next student's saved views as another account's.
+  Future<BigEventCacheEntry?> _saved(
+    _ViewBuild build,
+    BigEventCache cache,
+  ) async {
+    if (!_stillFor(build)) return null;
+    final _ViewBuild(:userId, :locale) = build;
+    return await cache.read(userId, slug, locale) ??
+        await cache.read(userId, slug, locale == 'no' ? 'en' : 'no');
   }
 
   /// Whether [build] is still the current one, for the student signed in
   /// now. The student is read afresh: this provider is invalidated only once
   /// [bigEventsUserIdProvider] recomputes, which can be after the sign-in
   /// that changed it, and a view fetched across that change must never be
-  /// saved as the previous student's.
+  /// saved, or shown, as the previous student's.
   bool _stillFor(_ViewBuild build) =>
       build.live && ref.read(bigEventsUserIdProvider) == build.userId;
 }

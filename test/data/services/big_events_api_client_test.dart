@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:biso/data/services/big_events_api_client.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -141,5 +142,31 @@ void main() {
       clientWith((_) => throw http.ClientException('down')).fetchMine(),
       failsWith(BigEventsApiErrorKind.network),
     );
+  });
+
+  test('a token that does not come within 8 s is a network failure', () {
+    fakeAsync((async) {
+      final client = clientWith(
+        (_) => json({'view': viewJson()}, 200),
+        jwt: () => Completer<String?>().future,
+      );
+      Object? failure;
+      client
+          .fetchView('wg-2027', locale: 'no')
+          .then<void>((_) {}, onError: (Object e) => failure = e);
+
+      async.elapse(const Duration(seconds: 7));
+      expect(failure, isNull);
+      async.elapse(const Duration(seconds: 1));
+      expect(
+        failure,
+        isA<BigEventsApiException>().having(
+          (e) => e.kind,
+          'kind',
+          BigEventsApiErrorKind.network,
+        ),
+      );
+      expect(sent, isEmpty);
+    });
   });
 }

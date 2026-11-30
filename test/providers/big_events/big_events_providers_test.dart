@@ -4,80 +4,16 @@ import 'package:biso/data/models/big_event_view.dart';
 import 'package:biso/data/services/big_events_api_client.dart';
 import 'package:biso/providers/big_events/big_event_checklist_provider.dart';
 import 'package:biso/providers/big_events/big_events_providers.dart';
-import 'package:biso/providers/provider_retry.dart';
 import 'package:biso/providers/ui/locale_provider.dart';
-import 'package:fake_async/fake_async.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../helpers/test_value.dart';
+import '../../helpers/big_events_fakes.dart';
 
-const _slug = 'wg-2027';
-const _network = BigEventsApiException(BigEventsApiErrorKind.network);
-
-class _FakeApi implements BigEventsApi {
-  List<BigEventSummary> mine = const [];
-  Object? mineFailure;
-  int mineCalls = 0;
-
-  BigEventView? view;
-  Object? viewFailure;
-  final List<String> viewLocales = [];
-
-  int get viewCalls => viewLocales.length;
-
-  @override
-  Future<List<BigEventSummary>> fetchMine() async {
-    mineCalls++;
-    if (mineFailure case final failure?) throw failure;
-    return mine;
-  }
-
-  @override
-  Future<BigEventView> fetchView(String slug, {required String locale}) async {
-    viewLocales.add(locale);
-    if (viewFailure case final failure?) throw failure;
-    return view!;
-  }
-}
-
-class _Locale extends Notifier<Locale> implements LocaleNotifier {
-  _Locale(this._initial);
-
-  final String _initial;
-
-  @override
-  Locale build() => Locale(_initial);
-
-  @override
-  Future<void> setLocale(String languageCode) async =>
-      state = Locale(languageCode);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-BigEventView _view(String name) => BigEventView(
-  event: BigEventInfo(
-    slug: _slug,
-    name: name,
-    startsAt: DateTime.utc(2027, 1, 24, 10),
-    endsAt: DateTime.utc(2027, 1, 27, 15),
-    travel: true,
-  ),
-  phase: const BigEventPhaseInfo(
-    phase: BigEventPhase.before,
-    days: 4,
-    daysToGo: 3,
-  ),
-  me: const BigEventMe(firstName: 'Ada', connected: true),
-  checklist: const [
-    BigEventChecklistItem(id: 'c1', text: 'Pack'),
-    BigEventChecklistItem(id: 'c2', text: 'Sleep'),
-  ],
-);
+const _slug = bigEventSlug;
+const _network = bigEventsNetworkFailure;
+final _t0 = bigEventsT0;
+BigEventView _view(String name) => bigEventView(name);
 
 BigEventSummary _summary(String slug, BigEventPhase phase) => BigEventSummary(
   slug: slug,
@@ -88,65 +24,18 @@ BigEventSummary _summary(String slug, BigEventPhase phase) => BigEventSummary(
   daysToGo: 3,
 );
 
-final _t0 = DateTime.utc(2027, 1, 20, 8, 30);
-
-/// The app with [api], a signed-in student who can change, and a clock
-/// that reads [_App.now].
-class _App {
-  _App(_FakeApi api, {String? userId = 'u1', String locale = 'no'})
-    : _user = testValueProvider<String?>(userId) {
-    container = ProviderContainer(
-      retry: noAutomaticRetry,
-      overrides: [
-        bigEventsApiProvider.overrideWithValue(api),
-        bigEventsClockProvider.overrideWithValue(() => now),
-        bigEventsUserIdProvider.overrideWith((ref) => ref.watch(_user)),
-        localeProvider.overrideWith(() => _Locale(locale)),
-      ],
-    );
-    addTearDown(container.dispose);
-  }
-
-  final NotifierProvider<TestValue<String?>, String?> _user;
-  late final ProviderContainer container;
-  DateTime now = _t0;
-
-  void signIn(String? userId) => container.read(_user.notifier).state = userId;
-
-  /// Watches the trip view, as the screen does, and returns its next value.
-  Future<BigEventViewState> view() {
-    container.listen(bigEventViewProvider(_slug), (_, _) {});
-    return container.read(bigEventViewProvider(_slug).future);
-  }
-
-  Future<void> refresh() =>
-      container.read(bigEventViewProvider(_slug).notifier).refresh();
-
-  BigEventViewState? get current =>
-      container.read(bigEventViewProvider(_slug)).value;
-}
-
-Future<Set<String>> _viewKeys() async => (await SharedPreferences.getInstance())
-    .getKeys()
-    .where((key) => key.startsWith('big_event_view_'))
-    .toSet();
-
 void main() {
-  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-  late _FakeApi api;
+  late FakeBigEventsApi api;
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    api = _FakeApi()..view = _view('WG');
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    addTearDown(
-      () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
-    );
+    api = FakeBigEventsApi()..view = _view('WG');
   });
 
   group('myBigEventsProvider', () {
-    Future<List<BigEventSummary>> mine(_App app) {
+    Future<List<BigEventSummary>> mine(BigEventsTestApp app) {
       app.container.listen(myBigEventsProvider, (_, _) {});
       return app.container.read(myBigEventsProvider.future);
     }
@@ -154,7 +43,7 @@ void main() {
     test('signed out lists no big events', () async {
       api.mine = [_summary(_slug, BigEventPhase.before)];
 
-      expect(await mine(_App(api, userId: null)), isEmpty);
+      expect(await mine(BigEventsTestApp(api, userId: null)), isEmpty);
       expect(api.mineCalls, 0);
     });
 
@@ -165,7 +54,7 @@ void main() {
         _summary('fadder', BigEventPhase.during),
       ];
 
-      expect(await mine(_App(api)), [
+      expect(await mine(BigEventsTestApp(api)), [
         _summary(_slug, BigEventPhase.before),
         _summary('fadder', BigEventPhase.during),
       ]);
@@ -173,23 +62,23 @@ void main() {
 
     test('an error lists no big events, so Home never breaks', () async {
       api.mineFailure = _network;
-      expect(await mine(_App(api)), isEmpty);
+      expect(await mine(BigEventsTestApp(api)), isEmpty);
 
       api.mineFailure = StateError('unexpected');
-      expect(await mine(_App(api)), isEmpty);
+      expect(await mine(BigEventsTestApp(api)), isEmpty);
     });
   });
 
   group('bigEventViewProvider', () {
     test('fetches the view in the app language', () async {
-      final app = _App(api);
+      final app = BigEventsTestApp(api);
 
       expect(await app.view(), BigEventViewState(view: _view('WG')));
       expect(api.viewLocales, ['no']);
     });
 
     test('refetches when the language changes', () async {
-      final app = _App(api);
+      final app = BigEventsTestApp(api);
       await app.view();
 
       await app.container.read(localeProvider.notifier).setLocale('en');
@@ -199,7 +88,7 @@ void main() {
     });
 
     test('signed out asks to sign in without fetching', () async {
-      final app = _App(api, userId: null);
+      final app = BigEventsTestApp(api, userId: null);
 
       expect(
         await app.view(),
@@ -209,7 +98,7 @@ void main() {
     });
 
     test('shows the cached view when offline', () async {
-      final app = _App(api);
+      final app = BigEventsTestApp(api);
       await app.view();
 
       app.now = _t0.add(const Duration(hours: 2));
@@ -226,7 +115,7 @@ void main() {
 
       // Opened again on the bus, and with the server down.
       expect(
-        await _App(api).view(),
+        await BigEventsTestApp(api).view(),
         BigEventViewState(
           view: _view('WG'),
           cachedAt: _t0,
@@ -238,7 +127,7 @@ void main() {
         statusCode: 500,
       );
       expect(
-        await _App(api).view(),
+        await BigEventsTestApp(api).view(),
         BigEventViewState(
           view: _view('WG'),
           cachedAt: _t0,
@@ -246,16 +135,61 @@ void main() {
         ),
       );
 
-      // Nothing was saved in English.
+      // Nothing saved: the failure alone.
+      SharedPreferences.setMockInitialValues(<String, Object>{});
       api.viewFailure = _network;
       expect(
-        await _App(api, locale: 'en').view(),
+        await BigEventsTestApp(api).view(),
         const BigEventViewState(error: BigEventsApiErrorKind.network),
       );
     });
 
+    test('offline after a language switch shows the other language', () async {
+      final app = BigEventsTestApp(api);
+      await app.view();
+
+      api.viewFailure = _network;
+      await app.container.read(localeProvider.notifier).setLocale('en');
+
+      expect(
+        await app.view(),
+        BigEventViewState(
+          view: _view('WG'),
+          cachedAt: _t0,
+          error: BigEventsApiErrorKind.network,
+        ),
+      );
+      expect(api.viewLocales, ['no', 'en']);
+    });
+
+    test('a 401 while signed in keeps the saved trip', () async {
+      const unauthorized = BigEventsApiException(
+        BigEventsApiErrorKind.unauthorized,
+        statusCode: 401,
+      );
+      final app = BigEventsTestApp(api);
+      await app.view();
+
+      api.viewFailure = unauthorized;
+      await app.refresh();
+      expect(
+        app.current,
+        BigEventViewState(
+          view: _view('WG'),
+          cachedAt: _t0,
+          error: BigEventsApiErrorKind.unauthorized,
+        ),
+      );
+
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      expect(
+        await BigEventsTestApp(api).view(),
+        const BigEventViewState(error: BigEventsApiErrorKind.unauthorized),
+      );
+    });
+
     test('cache and ticks are per account', () async {
-      final app = _App(api);
+      final app = BigEventsTestApp(api);
       final c = app.container;
       final ticks = bigEventChecklistProvider(_slug);
       c.listen(ticks, (_, _) {});
@@ -282,7 +216,7 @@ void main() {
       expect(prefs.getStringList('big_event_checklist_u1_$_slug'), ['c1']);
       expect(prefs.getStringList('big_event_checklist_u2_$_slug'), ['c2']);
       // Another account used the cache, so the first account's view is gone.
-      expect(await _viewKeys(), isEmpty);
+      expect(await bigEventViewKeys(), isEmpty);
     });
 
     test('clears the cache on not_participant', () async {
@@ -296,9 +230,9 @@ void main() {
           'view': _view('Other').toJson(),
         }),
       });
-      final app = _App(api);
+      final app = BigEventsTestApp(api);
       await app.view();
-      expect(await _viewKeys(), hasLength(3));
+      expect(await bigEventViewKeys(), hasLength(3));
 
       api.viewFailure = const BigEventsApiException(
         BigEventsApiErrorKind.notParticipant,
@@ -309,7 +243,7 @@ void main() {
         app.current,
         const BigEventViewState(error: BigEventsApiErrorKind.notParticipant),
       );
-      expect(await _viewKeys(), {'big_event_view_u1_other_no'});
+      expect(await bigEventViewKeys(), {'big_event_view_u1_other_no'});
 
       api.viewFailure = _network;
       await app.refresh();
@@ -320,7 +254,7 @@ void main() {
     });
 
     test('clears the cache when the trip is over', () async {
-      final app = _App(api);
+      final app = BigEventsTestApp(api);
       await app.view();
 
       api.viewFailure = const BigEventsApiException(
@@ -333,60 +267,15 @@ void main() {
         app.current,
         const BigEventViewState(error: BigEventsApiErrorKind.notFound),
       );
-      expect(await _viewKeys(), isEmpty);
+      expect(await bigEventViewKeys(), isEmpty);
     });
 
     test('an unexpected failure is an error', () async {
       api.viewFailure = StateError('unexpected');
-      final app = _App(api);
+      final app = BigEventsTestApp(api);
 
       await expectLater(app.view(), throwsStateError);
-      expect(
-        app.container.read(bigEventViewProvider(_slug)).error,
-        isStateError,
-      );
-    });
-
-    test('refreshes on resume and every five minutes', () {
-      fakeAsync((async) {
-        final app = _App(api);
-        final watching = app.container.listen(
-          bigEventViewProvider(_slug),
-          (_, _) {},
-        );
-        async.flushMicrotasks();
-        expect(api.viewCalls, 1);
-
-        async.elapse(const Duration(minutes: 4, seconds: 59));
-        expect(api.viewCalls, 1);
-        async.elapse(const Duration(seconds: 1));
-        expect(api.viewCalls, 2);
-        expect(app.current, BigEventViewState(view: _view('WG')));
-        async.elapse(const Duration(minutes: 5));
-        expect(api.viewCalls, 3);
-
-        for (final state in [
-          AppLifecycleState.inactive,
-          AppLifecycleState.hidden,
-          AppLifecycleState.paused,
-          AppLifecycleState.hidden,
-          AppLifecycleState.inactive,
-          AppLifecycleState.resumed,
-        ]) {
-          binding.handleAppLifecycleStateChanged(state);
-        }
-        async.flushMicrotasks();
-        expect(api.viewCalls, 4);
-
-        // Closed: no more fetches.
-        watching.close();
-        async.elapse(const Duration(minutes: 20));
-        binding
-          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-        async.flushMicrotasks();
-        expect(api.viewCalls, 4);
-      });
+      expect(app.async.error, isStateError);
     });
   });
 }
