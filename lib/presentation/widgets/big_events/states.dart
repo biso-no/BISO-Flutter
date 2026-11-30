@@ -9,7 +9,7 @@ import '../../../generated/l10n/app_localizations.dart';
 import '../../../providers/big_events/big_events_providers.dart';
 import '../biso/biso.dart';
 import 'format.dart';
-import 'links_section.dart';
+import 'open_link.dart';
 
 /// What the trip screen shows when it can't show the trip (A7), and the
 /// line that says a saved trip is being shown (A5).

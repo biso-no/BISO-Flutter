@@ -3461,6 +3461,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get bigEventEventTitle => 'The event';
+
+  @override
   String get bigEventTripTitle => 'Your trip';
 
   @override

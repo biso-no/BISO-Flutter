@@ -38,9 +38,11 @@ class BigEventScreen extends ConsumerStatefulWidget {
 }
 
 class _BigEventScreenState extends ConsumerState<BigEventScreen> {
-  /// Whether the last trip shown here has travel. A trip that is over comes
-  /// back as a bare 404, so this picks its words (R25); "trip" until known.
+  /// Whether the last trip shown here has travel, and its name. A trip that
+  /// is over comes back as a bare 404, so these pick its words (R25);
+  /// "trip" until known.
   bool? _travel;
+  String _eventName = '';
 
   Future<void> _refresh() =>
       ref.read(bigEventViewProvider(widget.slug).notifier).refresh();
@@ -75,6 +77,7 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
     final view = state.view;
     if (view != null) {
       _travel = view.event.travel;
+      _eventName = view.event.name.trim();
       if (view.phase.phase == BigEventPhase.hidden) {
         return _statePage(BigEventOverState(travel: view.event.travel));
       }
@@ -94,10 +97,16 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
         NavigationUtils.safeGoBack(context, fallbackRoute: '/home'),
   );
 
+  /// "Your trip", or for an event without travel its name (R25).
+  String _stateTitle(AppLocalizations l10n) {
+    if (_travel != false) return l10n.bigEventTripTitle;
+    return _eventName.isEmpty ? l10n.bigEventEventTitle : _eventName;
+  }
+
   /// [body] centred under the header, or the skeleton when null.
   Widget _statePage(Widget? body, {Future<void> Function()? onRefresh}) =>
       BisoPage(
-        title: AppLocalizations.of(context)!.bigEventTripTitle,
+        title: _stateTitle(AppLocalizations.of(context)!),
         largeTitle: false,
         leading: _back,
         onRefresh: onRefresh ?? _refresh,
@@ -171,12 +180,20 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
     final today = [
       if (moment.today.isNotEmpty) BigEventTodayCard(moment: moment),
     ];
+    // Important updates the organizers pinned stay on top, in red, until
+    // the trip ends (spec D6, R11); the rest follow in their place.
+    final pinned = [
+      for (final update in bigEventPinnedUpdates(view.updates))
+        BigEventUpdateCard(slug: slug, update: update),
+    ];
+    final unpinned = bigEventUnpinnedUpdates(view.updates);
 
     switch (view.phase.phase) {
       case BigEventPhase.before:
         final out = buses.published ? buses.out : null;
-        final latest = bigEventNewestUpdate(view.updates);
+        final latest = unpinned.firstOrNull;
         return [
+          ...pinned,
           if (out != null)
             BigEventBusCard(bus: out, label: l10n.bigEventBusOut),
           ...roomBlocks,
@@ -185,7 +202,7 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
               slug: slug,
               update: latest,
               label: l10n.bigEventLatestUpdate,
-              seeAll: view.updates.length > 1,
+              seeAll: unpinned.length > 1,
             ),
           if (view.checklist.isNotEmpty)
             BigEventChecklistCard(slug: slug, items: view.checklist),
@@ -194,8 +211,7 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
         ];
       case BigEventPhase.during:
         return [
-          for (final update in bigEventPinnedUpdates(view.updates))
-            BigEventUpdateCard(slug: slug, update: update),
+          ...pinned,
           if (moment.now != null || moment.next != null)
             BigEventNowNextCard(moment: moment),
           ...today,
@@ -205,7 +221,6 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
         ];
       case BigEventPhase.goingHome:
         final home = buses.published ? buses.home : null;
-        final updates = bigEventUpdatesInOrder(view.updates);
         return [
           if (home != null)
             BigEventBusCard(
@@ -213,11 +228,13 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
               label: l10n.bigEventBusHome,
               emphasis: true,
             ),
+          ...pinned,
           ...today,
-          if (updates.isNotEmpty)
+          if (unpinned.isNotEmpty)
             BigEventUpdatesCard(
               slug: slug,
-              updates: updates.take(_goingHomeUpdates).toList(),
+              updates: unpinned.take(_goingHomeUpdates).toList(),
+              seeAll: unpinned.length > _goingHomeUpdates,
             ),
           ...reference,
         ];

@@ -280,16 +280,20 @@ void main() {
   ) async {
     await pumpTrip(tester, failed(BigEventsApiErrorKind.notFound));
     expect(find.text('This trip is over'), findsOneWidget);
+    expect(find.text('Your trip'), findsOneWidget);
 
     // Seen as an event without travel, then gone.
     final trip = await pumpTrip(
       tester,
-      showing(tripView(daysToGo: 1, travel: false)),
+      showing(tripView(daysToGo: 1, travel: false, name: 'Buddy week')),
     );
     trip.view.afterRefresh = failed(BigEventsApiErrorKind.notFound);
     await trip.view.refresh();
     await tester.pumpAndSettle();
     expect(find.text('This event is over'), findsOneWidget);
+    // Nor is the page titled a trip (R25).
+    expect(find.text('Your trip'), findsNothing);
+    expect(find.text('Buddy week'), findsOneWidget);
   });
 
   testWidgets('a failure without a saved view offers a retry', (tester) async {

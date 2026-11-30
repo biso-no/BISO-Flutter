@@ -105,6 +105,41 @@ void main() {
     expect(find.text('Bring a towel'), findsNothing);
   });
 
+  testWidgets('before keeps pinned important updates on top of the latest', (
+    tester,
+  ) async {
+    await pumpTrip(
+      tester,
+      showing(
+        tripView(
+          daysToGo: 3,
+          buses: BigEventBuses(out: outBus, published: true),
+          updates: [
+            tripUpdate(
+              'early',
+              'The buses leave 30 minutes early',
+              DateTime.utc(2027, 1, 15),
+              important: true,
+              pinned: true,
+            ),
+            tripUpdate(
+              'ski',
+              'Ski rental orders close Friday',
+              DateTime.utc(2027, 1, 19, 12),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('The buses leave 30 minutes early'), findsOneWidget);
+    expect(find.text('Ski rental orders close Friday'), findsOneWidget);
+    expect(topOf(tester, 'IMPORTANT'), lessThan(topOf(tester, 'YOUR BUS OUT')));
+    expect(
+      topOf(tester, 'YOUR BUS OUT'),
+      lessThan(topOf(tester, 'LATEST UPDATE')),
+    );
+  });
+
   testWidgets('during shows important updates first and now and next', (
     tester,
   ) async {
@@ -186,6 +221,13 @@ void main() {
               DateTime.utc(2027, 1, 27, 8),
               body: 'Lost & found is at reception until 11:45.',
             ),
+            tripUpdate(
+              'late',
+              'The buses leave 30 minutes late',
+              DateTime.utc(2027, 1, 26, 20),
+              important: true,
+              pinned: true,
+            ),
           ],
           contacts: const [
             BigEventContact(id: 'k', name: 'Kari', phone: '+47 900 00 000'),
@@ -200,9 +242,39 @@ void main() {
     expect(find.text('Arrives at BI Nydalen around 15:30'), findsOneWidget);
     expect(find.text('YOUR BUS OUT'), findsNothing);
     expect(find.text('YOUR ROOM'), findsNothing);
-    expect(topOf(tester, 'YOUR BUS HOME'), lessThan(topOf(tester, 'TODAY')));
+    // Pinned important updates come right after the bus (spec D6).
+    expect(find.text('The buses leave 30 minutes late'), findsOneWidget);
+    expect(
+      topOf(tester, 'YOUR BUS HOME'),
+      lessThan(topOf(tester, 'IMPORTANT')),
+    );
+    expect(topOf(tester, 'IMPORTANT'), lessThan(topOf(tester, 'TODAY')));
     expect(topOf(tester, 'TODAY'), lessThan(topOf(tester, 'UPDATES')));
     expect(topOf(tester, 'UPDATES'), lessThan(topOf(tester, 'Contacts')));
+    // Nothing left out, so nothing to see.
+    expect(find.text('See all updates'), findsNothing);
+  });
+
+  testWidgets('the going-home updates link to the rest when cut off', (
+    tester,
+  ) async {
+    await pumpTrip(
+      tester,
+      showing(
+        tripView(
+          phase: BigEventPhase.goingHome,
+          day: 4,
+          updates: [
+            for (var i = 1; i <= 4; i++)
+              tripUpdate('u$i', 'Update $i', DateTime.utc(2027, 1, 27, i)),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Update 4'), findsOneWidget);
+    expect(find.text('Update 2'), findsOneWidget);
+    expect(find.text('Update 1'), findsNothing);
+    expect(find.text('See all updates'), findsOneWidget);
   });
 
   testWidgets('after shows thanks and links', (tester) async {

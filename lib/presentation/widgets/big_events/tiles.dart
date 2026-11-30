@@ -10,8 +10,12 @@ import '../../../generated/l10n/app_localizations.dart';
 import '../biso/biso.dart';
 import 'card.dart';
 
-/// Above this text scale the tiles become rows, so a word never breaks.
+/// Above this text scale the tiles become rows.
 const _rowsAbove = 1.3;
+
+const _gap = 10.0;
+const _tilePadding = EdgeInsets.fromLTRB(14, 14, 12, 14);
+final _space = RegExp(r'\s+');
 
 typedef _Tile = ({IconData icon, String label, VoidCallback onTap});
 
@@ -50,30 +54,74 @@ class BigEventTiles extends StatelessWidget {
     ];
     if (tiles.isEmpty) return const SizedBox.shrink();
 
-    final large = MediaQuery.textScalerOf(context).scale(10) > 10 * _rowsAbove;
-    if (large) {
-      return BisoListGroup(
-        children: [
-          for (final tile in tiles)
-            BisoListRow(
-              leading: BigEventGlyph(icon: tile.icon, size: 32),
-              title: tile.label,
-              onTap: tile.onTap,
-            ),
-        ],
-      );
-    }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < tiles.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: _TileButton(tile: tiles[i])),
-          ],
-        ],
-      ),
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = _TileButton.labelStyle(context);
+    final rows = BisoListGroup(
+      children: [
+        for (final tile in tiles)
+          BisoListRow(
+            leading: BigEventGlyph(icon: tile.icon, size: 32),
+            title: tile.label,
+            onTap: tile.onTap,
+          ),
+      ],
     );
+    if (scaler.scale(10) > 10 * _rowsAbove) return rows;
+
+    // Two columns, as in the approved mockup, while every word of every
+    // label fits a tile's width; a label never breaks inside a word.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final labelWidth =
+            (constraints.maxWidth - _gap) / 2 - _tilePadding.horizontal;
+        final fits = tiles.every(
+          (tile) => _wordsFit(tile.label, style, scaler, labelWidth, context),
+        );
+        if (!fits) return rows;
+        return Column(
+          children: [
+            for (var i = 0; i < tiles.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: _gap),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _TileButton(tile: tiles[i])),
+                    const SizedBox(width: _gap),
+                    Expanded(
+                      child: i + 1 < tiles.length
+                          ? _TileButton(tile: tiles[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  static bool _wordsFit(
+    String label,
+    TextStyle? style,
+    TextScaler scaler,
+    double width,
+    BuildContext context,
+  ) {
+    for (final word in label.trim().split(_space)) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final fits = painter.width <= width;
+      painter.dispose();
+      if (!fits) return false;
+    }
+    return true;
   }
 
   /// One page opens at once; several are listed in a sheet first.
@@ -109,6 +157,10 @@ class _TileButton extends StatelessWidget {
 
   final _Tile tile;
 
+  static TextStyle? labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.titleSmall
+          ?.copyWith(color: BisoPalette.of(context).ink);
+
   @override
   Widget build(BuildContext context) {
     final palette = BisoPalette.of(context);
@@ -119,7 +171,7 @@ class _TileButton extends StatelessWidget {
       child: InkWell(
         onTap: tile.onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          padding: _tilePadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -127,11 +179,7 @@ class _TileButton extends StatelessWidget {
               const SizedBox(height: 12),
               Semantics(
                 button: true,
-                child: Text(
-                  tile.label,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(color: palette.ink),
-                ),
+                child: Text(tile.label, style: labelStyle(context)),
               ),
             ],
           ),

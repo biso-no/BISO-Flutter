@@ -4052,6 +4052,7 @@
       }
     }
   },
+  "bigEventEventTitle": "Arrangementet",
   "bigEventTripTitle": "Turen din",
   "bigEventDaysToGo": "{count, plural, =0{Starter i dag} =1{1 dag igjen} other{{count} dager igjen}}",
   "bigEventDayOf": "Dag {day} av {days}",

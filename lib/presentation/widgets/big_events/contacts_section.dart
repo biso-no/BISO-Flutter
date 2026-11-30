@@ -7,7 +7,7 @@ import '../../../generated/l10n/app_localizations.dart';
 import '../biso/biso.dart';
 import 'card.dart';
 import 'format.dart';
-import 'links_section.dart';
+import 'open_link.dart';
 
 /// The organizers' contacts, emergency ones first. The number calls and the
 /// address opens the mail app.
@@ -47,8 +47,8 @@ class _ContactRow extends ConsumerWidget {
     final palette = BisoPalette.of(context);
     final name = contact.name.isEmpty ? (contact.role ?? '') : contact.name;
     final role = contact.name.isEmpty ? null : contact.role;
-    final phone = contact.phone;
-    final email = contact.email;
+    final phone = contact.phone?.trim() ?? '';
+    final email = contact.email?.trim() ?? '';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -84,14 +84,14 @@ class _ContactRow extends ConsumerWidget {
                   ],
                 ),
                 if (role != null && role.isNotEmpty) BigEventMeta(role),
-                if (phone != null || email != null)
+                if (phone.isNotEmpty || email.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (phone != null)
+                        if (phone.isNotEmpty)
                           BigEventPill(
                             icon: CupertinoIcons.phone_fill,
                             label: phone,
@@ -103,7 +103,7 @@ class _ContactRow extends ConsumerWidget {
                               copiedMessage: l10n.bigEventCopiedPhone,
                             ),
                           ),
-                        if (email != null)
+                        if (email.isNotEmpty)
                           BigEventPill(
                             icon: CupertinoIcons.envelope,
                             label: email,

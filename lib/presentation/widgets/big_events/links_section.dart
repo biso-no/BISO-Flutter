@@ -1,41 +1,11 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/big_event_view.dart';
 import '../../../generated/l10n/app_localizations.dart';
-import '../../../providers/big_events/big_event_screen_providers.dart';
 import '../biso/biso.dart';
 import 'format.dart';
-
-/// Opens [uri] outside the app: a call, an email, a map or a web page.
-///
-/// When nothing can (no mail app, the iOS Simulator), [copyText] is copied
-/// and [copiedMessage] says so, so the tap is never a dead end. As
-/// `campus_leadership_section.dart` does, through
-/// [bigEventLinkOpenerProvider] so tests can see what opens.
-Future<void> openBigEventLink(
-  BuildContext context,
-  WidgetRef ref,
-  Uri uri, {
-  required String copyText,
-  required String copiedMessage,
-}) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final open = ref.read(bigEventLinkOpenerProvider);
-  var opened = false;
-  try {
-    opened = await open(uri);
-  } on Object {
-    opened = false;
-  }
-  if (opened) return;
-  await Clipboard.setData(ClipboardData(text: copyText));
-  messenger
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(copiedMessage)));
-}
+import 'open_link.dart';
 
 /// The organizers' links (feedback form, ski rental…), each opened in the
 /// browser.

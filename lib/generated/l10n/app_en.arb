@@ -4253,6 +4253,8 @@
       }
     }
   },
+  "bigEventEventTitle": "The event",
+  "@bigEventEventTitle": {"description": "Big event trip screen: title for an event without travel whose name is unknown"},
   "bigEventTripTitle": "Your trip",
   "@bigEventTripTitle": {"description": "Big event trip screen"},
   "bigEventDaysToGo": "{count, plural, =0{Starts today} =1{1 day to go} other{{count} days to go}}",

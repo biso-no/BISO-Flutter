@@ -9,7 +9,7 @@ import '../biso/biso.dart';
 import '../member_pass/member_pass_row.dart' show memberPassPath;
 import 'card.dart';
 import 'format.dart';
-import 'links_section.dart';
+import 'open_link.dart';
 
 /// My bus on one leg: when it leaves, where to meet, the bus contact to call,
 /// the map, and the member pass to show when boarding.
@@ -35,8 +35,8 @@ class BigEventBusCard extends ConsumerWidget {
     final departsAt = bus.departsAt;
     final meetingPoint = bus.meetingPoint;
     final arrivalNote = bus.arrivalNote;
-    final contactName = bus.contactName;
-    final contactPhone = bus.contactPhone;
+    final contactName = bus.contactName?.trim() ?? '';
+    final contactPhone = bus.contactPhone?.trim() ?? '';
     final map = bigEventWebUri(bus.mapsUrl);
 
     return BigEventCard(
@@ -62,7 +62,7 @@ class BigEventBusCard extends ConsumerWidget {
             ),
           if (arrivalNote != null && arrivalNote.isNotEmpty)
             _Line(icon: CupertinoIcons.flag, text: arrivalNote),
-          if (contactName != null || contactPhone != null)
+          if (contactName.isNotEmpty || contactPhone.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Wrap(
@@ -70,12 +70,12 @@ class BigEventBusCard extends ConsumerWidget {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (contactName != null && contactName.isNotEmpty)
+                  if (contactName.isNotEmpty)
                     Text(
                       l10n.bigEventBusContact(contactName),
                       style: text.bodyMedium?.copyWith(color: palette.muted),
                     ),
-                  if (contactPhone != null && contactPhone.isNotEmpty)
+                  if (contactPhone.isNotEmpty)
                     BigEventPill(
                       icon: CupertinoIcons.phone_fill,
                       label: contactPhone,

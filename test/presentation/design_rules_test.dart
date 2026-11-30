@@ -102,6 +102,7 @@ const migratedFiles = <String>[
   'lib/presentation/widgets/big_events/tiles.dart',
   'lib/presentation/widgets/big_events/contacts_section.dart',
   'lib/presentation/widgets/big_events/links_section.dart',
+  'lib/presentation/widgets/big_events/open_link.dart',
   'lib/presentation/widgets/big_events/states.dart',
   'lib/presentation/widgets/big_events/sub_page.dart',
   'lib/presentation/screens/big_events/big_event_programme_screen.dart',

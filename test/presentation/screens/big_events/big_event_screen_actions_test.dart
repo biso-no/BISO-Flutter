@@ -2,6 +2,7 @@ import 'package:biso/data/models/big_event_view.dart';
 import 'package:biso/presentation/screens/big_events/big_event_screen.dart';
 import 'package:biso/providers/big_events/big_event_checklist_provider.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -77,7 +78,13 @@ void main() {
         tripView(
           daysToGo: 2,
           contacts: const [
-            BigEventContact(id: 'k2', name: 'Ola', role: 'Bus lead'),
+            BigEventContact(
+              id: 'k2',
+              name: 'Ola',
+              role: 'Bus lead',
+              phone: '',
+              email: ' ',
+            ),
             BigEventContact(
               id: 'k1',
               name: 'Kari Nordmann',
@@ -93,6 +100,9 @@ void main() {
     );
 
     expect(find.text('Contacts'), findsOneWidget);
+    // Blank numbers and addresses get no pill.
+    expect(find.byIcon(CupertinoIcons.phone_fill), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.envelope), findsOneWidget);
     expect(find.text('Emergency'), findsOneWidget);
     // Emergency contacts come first.
     expect(topOf(tester, 'Kari Nordmann'), lessThan(topOf(tester, 'Ola')));
@@ -186,5 +196,72 @@ void main() {
     await tester.tap(find.text('Rules'));
     await tester.pumpAndSettle();
     expect(find.text('info rules'), findsOneWidget);
+  });
+
+  testWidgets('tile labels break only between words', (tester) async {
+    // Measured as on a phone, not with the test font's square glyphs.
+    await tester.runAsync(loadRoboto);
+    final view = tripView(
+      daysToGo: 2,
+      programme: [_breakfast],
+      info: const [BigEventInfoPage(id: 'i', title: 'Pakkeliste', html: '')],
+      updates: [tripUpdate('u', 'Hei', DateTime.utc(2027, 1, 19))],
+    );
+    for (final scale in [1.0, 1.3]) {
+      await pumpTrip(
+        tester,
+        showing(view),
+        textScale: scale,
+        locale: const Locale('no'),
+      );
+      for (final label in ['Program', 'Praktisk info', 'Oppdateringer']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(label),
+        );
+        for (final word in label.split(' ')) {
+          final painter = TextPainter(
+            text: TextSpan(text: word, style: paragraph.text.style),
+            textScaler: paragraph.textScaler,
+            textDirection: TextDirection.ltr,
+          )..layout();
+          expect(
+            painter.width,
+            lessThanOrEqualTo(paragraph.constraints.maxWidth),
+            reason: '"$word" at text scale $scale',
+          );
+          painter.dispose();
+        }
+      }
+      if (scale == 1.0) {
+        // Two columns at normal size, as in the mockup.
+        expect(
+          tester.getTopLeft(find.text('Praktisk info')).dy,
+          tester.getTopLeft(find.text('Program')).dy,
+        );
+      }
+    }
+  });
+
+  testWidgets('tiles sit in two columns, as in the mockup', (tester) async {
+    await pumpTrip(
+      tester,
+      showing(
+        tripView(
+          daysToGo: 2,
+          programme: [_breakfast],
+          info: const [BigEventInfoPage(id: 'i', title: 'Packing', html: '')],
+          updates: [tripUpdate('u', 'Hello', DateTime.utc(2027, 1, 19))],
+        ),
+      ),
+      // Wide enough for the test font's square glyphs.
+      size: const Size(800, 5000),
+    );
+    final programme = tester.getTopLeft(find.text('Programme'));
+    final info = tester.getTopLeft(find.text('Practical info'));
+    final updates = tester.getTopLeft(find.text('Updates'));
+    expect(info.dy, programme.dy);
+    expect(info.dx, greaterThan(programme.dx));
+    expect(updates.dy, greaterThan(programme.dy));
+    expect(updates.dx, programme.dx);
   });
 }

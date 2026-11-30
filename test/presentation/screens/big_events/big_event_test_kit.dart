@@ -3,9 +3,11 @@ import 'package:biso/data/services/big_events_api_client.dart';
 import 'package:biso/presentation/screens/big_events/big_event_screen.dart';
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:biso/providers/big_events/big_event_screen_providers.dart';
 import 'package:biso/providers/big_events/big_events_providers.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,3 +231,19 @@ BigEventViewState failed(BigEventsApiErrorKind kind) =>
 /// The top edge of [text] on screen.
 double topOf(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text, findRichText: true).first).dy;
+
+/// Loads Roboto from the Flutter SDK, so text measures as it does on a
+/// phone. The test font draws every glyph a full em wide, which no real
+/// font does. Once loaded it stays for the rest of the test file.
+Future<void> loadRoboto() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  expect(root, isNotNull, reason: 'flutter test sets FLUTTER_ROOT');
+  final fonts = '$root/bin/cache/artifacts/material_fonts';
+  final loader = FontLoader('Roboto');
+  for (final weight in ['Regular', 'Medium', 'Bold']) {
+    final file = File('$fonts/Roboto-$weight.ttf');
+    expect(file.existsSync(), isTrue, reason: file.path);
+    loader.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+  }
+  await loader.load();
+}

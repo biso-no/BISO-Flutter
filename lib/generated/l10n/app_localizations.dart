@@ -6183,6 +6183,12 @@ abstract class AppLocalizations {
   /// **'The receipt says {scanned} kr; you entered {entered} kr'**
   String expenseReceiptAmountDiffers(String scanned, String entered);
 
+  /// Big event trip screen: title for an event without travel whose name is unknown
+  ///
+  /// In en, this message translates to:
+  /// **'The event'**
+  String get bigEventEventTitle;
+
   /// Big event trip screen
   ///
   /// In en, this message translates to:

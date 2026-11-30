@@ -28,9 +28,10 @@ List<BigEventUpdate> bigEventUpdatesInOrder(List<BigEventUpdate> updates) {
   ];
 }
 
-/// The newest update, pinned or not: "Latest update" before the trip.
-BigEventUpdate? bigEventNewestUpdate(List<BigEventUpdate> updates) =>
-    _newestFirst(updates).firstOrNull;
+/// Every update that isn't a pinned important one, newest first. On the
+/// trip screen these come after the pinned ones, as the web splits them.
+List<BigEventUpdate> bigEventUnpinnedUpdates(List<BigEventUpdate> updates) =>
+    _newestFirst(updates.where((u) => !(u.important && u.pinned)));
 
 List<BigEventUpdate> _newestFirst(Iterable<BigEventUpdate> updates) =>
     [...updates]..sort((a, b) => b.sentAt.compareTo(a.sentAt));
@@ -77,16 +78,20 @@ class BigEventUpdateCard extends StatelessWidget {
   }
 }
 
-/// Several updates on one card, with a link to every update.
+/// Several updates on one card.
 class BigEventUpdatesCard extends StatelessWidget {
   const BigEventUpdatesCard({
     super.key,
     required this.slug,
     required this.updates,
+    this.seeAll = false,
   });
 
   final String slug;
   final List<BigEventUpdate> updates;
+
+  /// Adds a link to every update, for when some were left out.
+  final bool seeAll;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +124,7 @@ class BigEventUpdatesCard extends StatelessWidget {
               ),
             _UpdateBody(update: updates[i], clamp: true),
           ],
-          _SeeAll(slug: slug),
+          if (seeAll) _SeeAll(slug: slug),
         ],
       ),
     );

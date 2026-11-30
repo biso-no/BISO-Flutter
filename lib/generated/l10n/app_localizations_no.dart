@@ -3470,6 +3470,9 @@ class AppLocalizationsNo extends AppLocalizations {
   }
 
   @override
+  String get bigEventEventTitle => 'Arrangementet';
+
+  @override
   String get bigEventTripTitle => 'Turen din';
 
   @override
