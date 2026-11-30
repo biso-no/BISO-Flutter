@@ -1,4 +1,5 @@
 import '../../widgets/home/discovery_sections.dart';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -254,6 +255,8 @@ class PremiumHomePage extends ConsumerWidget {
             campus: campus,
             showcaseItems: showcaseItems,
             onCampusTap: () => _showCampusSwitcher(context, ref),
+            // The big event card has already cleared the header.
+            clearHeader: ref.watch(homeBigEventCardsProvider).isEmpty,
           ),
         ),
 

@@ -13,6 +13,18 @@ import '../biso/biso.dart';
 /// Text on navy, in both themes.
 const _onDeep = Colors.white;
 
+/// The cards Home shows: my big events that aren't hidden, by start date.
+/// Home reads it to know whether the card has already cleared the header.
+final homeBigEventCardsProvider = Provider.autoDispose<List<BigEventSummary>>((
+  ref,
+) {
+  final events = ref.watch(myBigEventsProvider).value ?? const [];
+  return [
+    for (final event in events)
+      if (event.phase != BigEventPhase.hidden) event,
+  ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+});
+
 /// The big events the signed-in student is in, pinned to the top of Home as
 /// a navy card each ("Winter Games · 10 days to go"), as a sliver. Takes no
 /// height while loading, signed out, empty or on an error, so Home never
@@ -46,17 +58,15 @@ class _HomeBigEventCardsState extends ConsumerState<HomeBigEventCards> {
 
   @override
   Widget build(BuildContext context) {
-    final events = ref.watch(myBigEventsProvider).value ?? const [];
-    final shown = [
-      for (final event in events)
-        if (event.phase != BigEventPhase.hidden) event,
-    ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final shown = ref.watch(homeBigEventCardsProvider);
     if (shown.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
 
     // The page is full bleed under the header, so clear it here.
     final top = MediaQuery.paddingOf(context).top + kBisoHeaderHeight;
+    // "Day N of M" is read from the clock at build: it rolls over when Home
+    // rebuilds or the app resumes, not at midnight.
     final now = ref.watch(bigEventsClockProvider)();
     return SliverToBoxAdapter(
       child: Padding(
@@ -77,7 +87,6 @@ class _HomeBigEventCardsState extends ConsumerState<HomeBigEventCards> {
 }
 
 /// The line for the phase, or null when there is nothing true to say.
-@visibleForTesting
 String? bigEventCardLine(
   BigEventSummary event,
   AppLocalizations l10n,
