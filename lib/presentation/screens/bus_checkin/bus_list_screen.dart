@@ -16,6 +16,7 @@ import '../../widgets/biso/biso.dart';
 import '../../widgets/big_events/format.dart';
 import '../../widgets/bus_checkin/bus_list_header.dart';
 import '../../widgets/bus_checkin/bus_list_rows.dart';
+import '../../widgets/bus_checkin/scan_states.dart' show BusCheckinClosedPage;
 import 'bus_checkin_route.dart';
 
 /// More people on board than this and their section starts collapsed.
@@ -23,7 +24,8 @@ const _collapseOnBoardAbove = 10;
 
 /// The chosen bus's list on the chosen leg (B4): who is missing first, with
 /// a way to call them and to check them in by hand, then who is on board.
-/// Pull to refresh; it also loads on opening and after each tick.
+/// Pull to refresh; it also loads on opening, after each tick and when the
+/// app comes back to the front.
 class BusListScreen extends ConsumerStatefulWidget {
   const BusListScreen({super.key});
 
@@ -36,6 +38,32 @@ class _BusListScreenState extends ConsumerState<BusListScreen> {
   bool? _onBoardOpen;
   BusCheckinCloseReason? _closed;
   bool _sentBack = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refreshOnResume);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  static BusListQuery _queryOf(BusCheckinSelection selection) =>
+      (slug: selection.slug, busId: selection.bus.id, leg: selection.leg.name);
+
+  /// Back in front, the list may be stale (others scan at the same door).
+  /// The refresh waits while ticks are pending, as every refresh does.
+  void _refreshOnResume() {
+    final selection = ref.read(busCheckinSelectionProvider);
+    if (_closed != null || selection == null) return;
+    unawaited(
+      ref.read(busListProvider(_queryOf(selection)).notifier).refresh(),
+    );
+  }
 
   void _leave() => context.go('/explore');
 
@@ -135,7 +163,9 @@ class _BusListScreenState extends ConsumerState<BusListScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final closed = _closed;
-    if (closed != null) return _ClosedPage(reason: closed, onClose: _leave);
+    if (closed != null) {
+      return BusCheckinClosedPage(reason: closed, onClose: _leave);
+    }
 
     final selection = ref.watch(busCheckinSelectionProvider);
     if (selection == null) {
@@ -146,13 +176,13 @@ class _BusListScreenState extends ConsumerState<BusListScreen> {
       final known =
           access != null && ref.watch(busCheckinChoiceProvider).hasValue;
       if (access is BusCheckinDenied) {
-        return _ClosedPage(
+        return BusCheckinClosedPage(
           reason: BusCheckinCloseReason.noAccess,
           onClose: _leave,
         );
       }
       if (access is BusCheckinNotConfigured) {
-        return _ClosedPage(
+        return BusCheckinClosedPage(
           reason: BusCheckinCloseReason.notReady,
           onClose: _leave,
         );
@@ -165,11 +195,7 @@ class _BusListScreenState extends ConsumerState<BusListScreen> {
         ),
       ]);
     }
-    final query = (
-      slug: selection.slug,
-      busId: selection.bus.id,
-      leg: selection.leg.name,
-    );
+    final query = _queryOf(selection);
     ref.listen(busListProvider(query), _onListChanged);
     final async = ref.watch(busListProvider(query));
     final list = async.value;
@@ -315,36 +341,5 @@ class _BusListScreenState extends ConsumerState<BusListScreen> {
         ),
       const SliverToBoxAdapter(child: SizedBox(height: 24)),
     ];
-  }
-}
-
-/// The list can no longer be worked (B5): only leaving is left.
-class _ClosedPage extends StatelessWidget {
-  const _ClosedPage({required this.reason, required this.onClose});
-
-  final BusCheckinCloseReason reason;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final noAccess = reason == BusCheckinCloseReason.noAccess;
-    return BisoPage(
-      title: l10n.busCheckinTitle,
-      largeTitle: false,
-      leading: BisoBackButton(onPressed: onClose),
-      body: Center(
-        child: BisoEmptyState(
-          icon: noAccess
-              ? CupertinoIcons.lock
-              : CupertinoIcons.exclamationmark_triangle,
-          title: noAccess ? l10n.busCheckinAccessLost : l10n.busCheckinNotReady,
-          action: FilledButton(
-            onPressed: onClose,
-            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-          ),
-        ),
-      ),
-    );
   }
 }

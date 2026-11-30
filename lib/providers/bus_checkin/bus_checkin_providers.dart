@@ -51,13 +51,12 @@ enum BusCheckinLeg {
   };
 }
 
-/// "Home" on the Oslo day any of [buses] leaves for home, otherwise "out".
-BusCheckinLeg defaultBusCheckinLeg(
-  Iterable<BusCheckinBus> buses,
-  DateTime now,
-) {
+/// [event]'s leg for today: "home" on the Oslo day any of its buses leaves
+/// for home, otherwise "out" (R4). The one default both the choose screen
+/// and a remembered choice go by.
+BusCheckinLeg defaultBusCheckinLeg(BusCheckinEvent event, DateTime now) {
   final today = osloToday(now);
-  for (final bus in buses) {
+  for (final bus in event.buses) {
     final home = bus.homeDepartsAt;
     if (home != null && osloCalendarDay(home) == today) {
       return BusCheckinLeg.home;
@@ -258,8 +257,9 @@ class BusCheckinSelection extends Equatable {
 }
 
 /// [choice] while its event and bus are still in [events]. A leg chosen on an
-/// earlier Oslo day counts only while it is still the day's leg, so a bus
-/// chosen on the way out does not scan the way-out list on the home day.
+/// earlier Oslo day counts only while it is still the event's leg for today
+/// ([defaultBusCheckinLeg], as the choose screen shows it), so a bus chosen
+/// on the way out does not scan the way-out list on the home day.
 BusCheckinSelection? resolveBusCheckinChoice(
   BusCheckinChoice? choice,
   List<BusCheckinEvent> events,
@@ -272,7 +272,7 @@ BusCheckinSelection? resolveBusCheckinChoice(
       if (bus.id != choice.busId) continue;
       final today = osloToday(now);
       if (choice.day != today &&
-          choice.leg != defaultBusCheckinLeg([bus], now)) {
+          choice.leg != defaultBusCheckinLeg(event, now)) {
         return null;
       }
       return BusCheckinSelection(event: event, bus: bus, leg: choice.leg);

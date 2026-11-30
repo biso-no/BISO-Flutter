@@ -6699,11 +6699,23 @@ abstract class AppLocalizations {
   /// **'Check in'**
   String get busCheckinCheckIn;
 
+  /// Bus check-in list: screen reader label for a person's Check in button
+  ///
+  /// In en, this message translates to:
+  /// **'Check in {name}'**
+  String busCheckinCheckInPerson(String name);
+
   /// Bus check-in list
   ///
   /// In en, this message translates to:
   /// **'Undo'**
   String get busCheckinUndo;
+
+  /// Bus check-in list: screen reader label for a person's Undo button
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the check-in for {name}'**
+  String busCheckinUndoPerson(String name);
 
   /// Bus check-in list
   ///
@@ -6738,7 +6750,7 @@ abstract class AppLocalizations {
   /// Bus check-in list
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t undo {name}. Try again.'**
+  /// **'Couldn\'t undo the check-in for {name}'**
   String busCheckinUndoFailed(String name);
 
   /// Bus check-in list

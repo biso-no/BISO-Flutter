@@ -10,6 +10,8 @@ import 'package:biso/presentation/screens/bus_checkin/bus_checkin_route.dart';
 import 'package:biso/presentation/widgets/biso/biso.dart' show BisoBackButton;
 import 'package:biso/presentation/screens/bus_checkin/bus_checkin_scanner_screen.dart';
 import 'package:biso/presentation/screens/bus_checkin/bus_list_screen.dart';
+import 'package:biso/presentation/widgets/bus_checkin/scan_states.dart'
+    show BusCheckinClosedPage;
 import 'package:biso/providers/bus_checkin/bus_checkin_providers.dart';
 import 'package:biso/providers/big_events/big_event_screen_providers.dart';
 import 'package:biso/providers/member_pass/scanner_controller.dart';
@@ -288,7 +290,7 @@ void main() {
     await tester.tap(find.text('Angre'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Fikk ikke angret Ola Hansen. Prøv igjen.'),
+      find.text('Fikk ikke angret innsjekkingen til Ola Hansen'),
       findsOneWidget,
     );
     expect(find.text('Om bord (1)'), findsOneWidget);
@@ -305,6 +307,101 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You no longer have access'), findsOneWidget);
     expect(find.text('Check in'), findsNothing);
+    // The same closed page as the scanner's.
+    expect(find.byType(BusCheckinClosedPage), findsOneWidget);
+  });
+
+  testWidgets('a failed undo says so in English too', (tester) async {
+    api.onFetchBusList = (_, _, _) => _list([kari, ola]);
+    api.onTick = (_, _) =>
+        throw const BusCheckinException(BusCheckinErrorKind.server);
+    await pump(tester);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Couldn't undo the check-in for Ola Hansen"),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Check in and Undo name the person for screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    api.onFetchBusList = (_, _, _) => _list([kari, ola]);
+    await pump(tester);
+    expect(find.semantics.byLabel('Check in Kari Nordmann'), findsOne);
+    expect(
+      find.semantics.byLabel('Undo the check-in for Ola Hansen'),
+      findsOne,
+    );
+    await tester.pumpWidget(const SizedBox());
+
+    await pump(tester, locale: const Locale('no'));
+    expect(find.semantics.byLabel('Sjekk inn Kari Nordmann'), findsOne);
+    expect(
+      find.semantics.byLabel('Angre innsjekkingen til Ola Hansen'),
+      findsOne,
+    );
+    semantics.dispose();
+  });
+
+  void comeBack(WidgetTester tester) {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+  }
+
+  testWidgets('coming back to the app refreshes the list', (tester) async {
+    var served = _list([kari, ola]);
+    api.onFetchBusList = (_, _, _) => served;
+    await pump(tester);
+    expect(api.busListCalls, hasLength(1));
+
+    served = _list([kari, ola, per]);
+    comeBack(tester);
+    await tester.pumpAndSettle();
+    expect(api.busListCalls, hasLength(2));
+    expect(find.text('2 of 3 on board'), findsOneWidget);
+  });
+
+  testWidgets('coming back while a tick waits refreshes once it is done', (
+    tester,
+  ) async {
+    var served = _list([kari, ola]);
+    api.onFetchBusList = (_, _, _) => served;
+    final answer = Completer<TickAnswer>();
+    api.onTick = (_, _) => answer.future;
+    await pump(tester);
+
+    await tester.tap(find.text('Check in'));
+    await tester.pump();
+    comeBack(tester);
+    await tester.pumpAndSettle();
+    // Held: the server would still say "missing".
+    expect(api.busListCalls, hasLength(1));
+    expect(find.text('2 of 2 on board'), findsOneWidget);
+
+    final done = _person(
+      'p1',
+      'Kari Nordmann',
+      checkedIn: true,
+      at: DateTime.utc(2027, 1, 24, 13, 10),
+      method: BusCheckinMethod.manual,
+    );
+    served = _list([done, ola]);
+    answer.complete(TickAnswer(person: done, onBoard: 2, total: 2));
+    await tester.pumpAndSettle();
+    expect(api.busListCalls, hasLength(2));
+    expect(find.text('2 of 2 on board'), findsOneWidget);
   });
 
   testWidgets('home list flags people who rode out', (tester) async {

@@ -89,11 +89,7 @@ class _BusCheckinChooseScreenState
         leading: BisoBackButton(onPressed: _back),
         slivers: event == null
             ? [SliverToBoxAdapter(child: _events(l10n))]
-            : _buses(
-                l10n,
-                event,
-                _leg ?? defaultBusCheckinLeg(event.buses, now),
-              ),
+            : _buses(l10n, event, _leg ?? defaultBusCheckinLeg(event, now)),
       ),
     );
   }

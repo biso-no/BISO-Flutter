@@ -49,7 +49,10 @@ class MissingPersonRow extends ConsumerWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: FilledButton.tonal(
                     onPressed: onCheckIn,
-                    child: Text(l10n.busCheckinCheckIn),
+                    child: Text(
+                      l10n.busCheckinCheckIn,
+                      semanticsLabel: l10n.busCheckinCheckInPerson(person.name),
+                    ),
                   ),
                 ),
               ],
@@ -118,7 +121,13 @@ class OnBoardPersonRow extends StatelessWidget {
               ],
             ),
           ),
-          TextButton(onPressed: onUndo, child: Text(l10n.busCheckinUndo)),
+          TextButton(
+            onPressed: onUndo,
+            child: Text(
+              l10n.busCheckinUndo,
+              semanticsLabel: l10n.busCheckinUndoPerson(person.name),
+            ),
+          ),
         ],
       ),
     );

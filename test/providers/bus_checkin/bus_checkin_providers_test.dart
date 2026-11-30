@@ -195,25 +195,67 @@ void main() {
   });
 
   group('leg', () {
+    BusCheckinEvent eventWith(List<BusCheckinBus> buses) => BusCheckinEvent(
+      slug: 'wg-2027',
+      name: 'Winter Games 2027',
+      legs: const ['out', 'home'],
+      buses: buses,
+    );
+
     test('home on the home departure\'s Oslo day, otherwise out', () {
-      final buses = [testBus2];
-      expect(defaultBusCheckinLeg(buses, testOutDay), BusCheckinLeg.out);
-      expect(defaultBusCheckinLeg(buses, testHomeDay), BusCheckinLeg.home);
+      final event = eventWith([testBus2]);
+      expect(defaultBusCheckinLeg(event, testOutDay), BusCheckinLeg.out);
+      expect(defaultBusCheckinLeg(event, testHomeDay), BusCheckinLeg.home);
       // 00:30 in Oslo on the home day is still 26 January in UTC.
       expect(
-        defaultBusCheckinLeg(buses, DateTime.utc(2027, 1, 26, 23, 30)),
+        defaultBusCheckinLeg(event, DateTime.utc(2027, 1, 26, 23, 30)),
         BusCheckinLeg.home,
       );
       // 23:30 in Oslo the night before.
       expect(
-        defaultBusCheckinLeg(buses, DateTime.utc(2027, 1, 26, 22, 30)),
+        defaultBusCheckinLeg(event, DateTime.utc(2027, 1, 26, 22, 30)),
         BusCheckinLeg.out,
       );
       expect(
-        defaultBusCheckinLeg(const [
-          BusCheckinBus(id: 'x', name: 'No times'),
-        ], testHomeDay),
+        defaultBusCheckinLeg(
+          eventWith(const [BusCheckinBus(id: 'x', name: 'No times')]),
+          testHomeDay,
+        ),
         BusCheckinLeg.out,
+      );
+    });
+
+    test('is per event: home once any of its buses goes home today', () {
+      final late = BusCheckinBus(
+        id: 'bus-late',
+        name: 'Buss 9',
+        outDepartsAt: testBus2.outDepartsAt,
+        homeDepartsAt: DateTime.utc(2027, 1, 28, 11),
+      );
+      final event = eventWith([testBus2, late]);
+      expect(defaultBusCheckinLeg(event, testHomeDay), BusCheckinLeg.home);
+
+      // A remembered "out" on the late bus, from the way out, is no longer
+      // the day's leg: the choose screen shows Home for this event today.
+      final outOnSunday = BusCheckinChoice(
+        slug: 'wg-2027',
+        busId: 'bus-late',
+        leg: BusCheckinLeg.out,
+        day: DateTime.utc(2027, 1, 24),
+      );
+      expect(
+        resolveBusCheckinChoice(outOnSunday, [event], testHomeDay),
+        isNull,
+      );
+      final homeOnSunday = BusCheckinChoice(
+        slug: 'wg-2027',
+        busId: 'bus-late',
+        leg: BusCheckinLeg.home,
+        day: DateTime.utc(2027, 1, 24),
+      );
+      expect(
+        resolveBusCheckinChoice(homeOnSunday, [event], testHomeDay),
+        BusCheckinSelection(event: event, bus: late, leg: BusCheckinLeg.home),
       );
     });
   });

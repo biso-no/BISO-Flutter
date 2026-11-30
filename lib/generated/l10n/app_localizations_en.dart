@@ -3778,7 +3778,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get busCheckinCheckIn => 'Check in';
 
   @override
+  String busCheckinCheckInPerson(String name) {
+    return 'Check in $name';
+  }
+
+  @override
   String get busCheckinUndo => 'Undo';
+
+  @override
+  String busCheckinUndoPerson(String name) {
+    return 'Undo the check-in for $name';
+  }
 
   @override
   String busCheckinCall(String name) {
@@ -3805,7 +3815,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String busCheckinUndoFailed(String name) {
-    return 'Couldn\'t undo $name. Try again.';
+    return 'Couldn\'t undo the check-in for $name';
   }
 
   @override

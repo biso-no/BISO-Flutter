@@ -35,7 +35,8 @@ class BusCheckinWaiting extends StatelessWidget {
   );
 }
 
-/// Scanning has ended (B5). The camera is gone; only leaving is left.
+/// Check-in has ended here (B5): the scanner or the bus list can no longer
+/// be worked, so only leaving is left.
 class BusCheckinClosedPage extends StatelessWidget {
   const BusCheckinClosedPage({
     super.key,
