@@ -6182,6 +6182,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The receipt says {scanned} kr; you entered {entered} kr'**
   String expenseReceiptAmountDiffers(String scanned, String entered);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Your trip'**
+  String get bigEventTripTitle;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Starts today} =1{1 day to go} other{{count} days to go}}'**
+  String bigEventDaysToGo(int count);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {days}'**
+  String bigEventDayOf(int day, int days);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Going home'**
+  String get bigEventGoingHome;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for coming!'**
+  String get bigEventThanks;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is over'**
+  String get bigEventOver;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'This event is over'**
+  String get bigEventOverEvent;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated {time}'**
+  String bigEventLastUpdated(String time);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get bigEventUpdating;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Your bus out'**
+  String get bigEventBusOut;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Your bus home'**
+  String get bigEventBusHome;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves {time}'**
+  String bigEventDeparts(String time);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Meet at {place}'**
+  String bigEventMeetingPoint(String place);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Maps'**
+  String get bigEventOpenMap;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Bus contact: {name}'**
+  String bigEventBusContact(String name);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Show my pass'**
+  String get bigEventShowPass;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Your room'**
+  String get bigEventRoom;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Room {number}'**
+  String bigEventRoomNumber(String number);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Room number at check-in'**
+  String get bigEventRoomNumberLater;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'With {names}'**
+  String bigEventRoommates(String names);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {last}'**
+  String bigEventNameList(String names, String last);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Your groups'**
+  String get bigEventGroups;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Buddy group'**
+  String get bigEventGroupBuddy;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get bigEventGroupTeam;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get bigEventGroupOther;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get bigEventImportant;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Latest update'**
+  String get bigEventLatestUpdate;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get bigEventUpdates;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'See all updates'**
+  String get bigEventSeeAllUpdates;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Before you go'**
+  String get bigEventChecklist;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String bigEventChecklistProgress(int done, int total);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get bigEventChecklistAutomatic;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get bigEventNow;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get bigEventNext;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'until {time}'**
+  String bigEventUntil(String time);
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get bigEventToday;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Programme'**
+  String get bigEventProgramme;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Practical info'**
+  String get bigEventInfo;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get bigEventContacts;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get bigEventEmergency;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get bigEventLinks;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see your trip'**
+  String get bigEventSignInTitle;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Your bus, room and programme are here once you\'re signed in.'**
+  String get bigEventSignInBody;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'No ticket is connected to this account'**
+  String get bigEventNotOnListTitle;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'If you got an email about the event, use its link to connect your ticket. Didn\'t get it? We can send it again.'**
+  String get bigEventNotOnListBody;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your ticket'**
+  String get bigEventConnectTicket;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number copied'**
+  String get bigEventCopiedPhone;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Email address copied'**
+  String get bigEventCopiedEmail;
+
+  /// Big event trip screen
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get bigEventCopiedLink;
 }
 
 class _AppLocalizationsDelegate

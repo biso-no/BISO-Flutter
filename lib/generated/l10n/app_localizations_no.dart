@@ -3468,4 +3468,183 @@ class AppLocalizationsNo extends AppLocalizations {
   String expenseReceiptAmountDiffers(String scanned, String entered) {
     return 'Kvitteringen viser $scanned kr; du har skrevet $entered kr';
   }
+
+  @override
+  String get bigEventTripTitle => 'Turen din';
+
+  @override
+  String bigEventDaysToGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dager igjen',
+      one: '1 dag igjen',
+      zero: 'Starter i dag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bigEventDayOf(int day, int days) {
+    return 'Dag $day av $days';
+  }
+
+  @override
+  String get bigEventGoingHome => 'På vei hjem';
+
+  @override
+  String get bigEventThanks => 'Takk for at du var med!';
+
+  @override
+  String get bigEventOver => 'Turen er over';
+
+  @override
+  String get bigEventOverEvent => 'Arrangementet er over';
+
+  @override
+  String bigEventLastUpdated(String time) {
+    return 'Sist oppdatert $time';
+  }
+
+  @override
+  String get bigEventUpdating => 'Oppdaterer …';
+
+  @override
+  String get bigEventBusOut => 'Bussen din ut';
+
+  @override
+  String get bigEventBusHome => 'Bussen din hjem';
+
+  @override
+  String bigEventDeparts(String time) {
+    return 'Går $time';
+  }
+
+  @override
+  String bigEventMeetingPoint(String place) {
+    return 'Oppmøte: $place';
+  }
+
+  @override
+  String get bigEventOpenMap => 'Åpne i kart';
+
+  @override
+  String bigEventBusContact(String name) {
+    return 'Busskontakt: $name';
+  }
+
+  @override
+  String get bigEventShowPass => 'Vis medlemskortet';
+
+  @override
+  String get bigEventRoom => 'Rommet ditt';
+
+  @override
+  String bigEventRoomNumber(String number) {
+    return 'Rom $number';
+  }
+
+  @override
+  String get bigEventRoomNumberLater => 'Romnummeret får du ved innsjekk';
+
+  @override
+  String bigEventRoommates(String names) {
+    return 'Sammen med $names';
+  }
+
+  @override
+  String bigEventNameList(String names, String last) {
+    return '$names og $last';
+  }
+
+  @override
+  String get bigEventGroups => 'Gruppene dine';
+
+  @override
+  String get bigEventGroupBuddy => 'Faddergruppe';
+
+  @override
+  String get bigEventGroupTeam => 'Lag';
+
+  @override
+  String get bigEventGroupOther => 'Gruppe';
+
+  @override
+  String get bigEventImportant => 'Viktig';
+
+  @override
+  String get bigEventLatestUpdate => 'Siste oppdatering';
+
+  @override
+  String get bigEventUpdates => 'Oppdateringer';
+
+  @override
+  String get bigEventSeeAllUpdates => 'Se alle oppdateringer';
+
+  @override
+  String get bigEventChecklist => 'Før du drar';
+
+  @override
+  String bigEventChecklistProgress(int done, int total) {
+    return '$done av $total';
+  }
+
+  @override
+  String get bigEventChecklistAutomatic => 'Automatisk';
+
+  @override
+  String get bigEventNow => 'Nå';
+
+  @override
+  String get bigEventNext => 'Neste';
+
+  @override
+  String bigEventUntil(String time) {
+    return 'til $time';
+  }
+
+  @override
+  String get bigEventToday => 'I dag';
+
+  @override
+  String get bigEventProgramme => 'Program';
+
+  @override
+  String get bigEventInfo => 'Praktisk info';
+
+  @override
+  String get bigEventContacts => 'Kontakter';
+
+  @override
+  String get bigEventEmergency => 'Nødkontakt';
+
+  @override
+  String get bigEventLinks => 'Lenker';
+
+  @override
+  String get bigEventSignInTitle => 'Logg inn for å se turen din';
+
+  @override
+  String get bigEventSignInBody =>
+      'Bussen, rommet og programmet ditt finner du her når du er logget inn.';
+
+  @override
+  String get bigEventNotOnListTitle =>
+      'Ingen billett er koblet til denne kontoen';
+
+  @override
+  String get bigEventNotOnListBody =>
+      'Har du fått en e-post om arrangementet, kan du bruke lenken i den til å koble til billetten. Fikk du den ikke, kan vi sende den på nytt.';
+
+  @override
+  String get bigEventConnectTicket => 'Koble til billetten din';
+
+  @override
+  String get bigEventCopiedPhone => 'Telefonnummeret er kopiert';
+
+  @override
+  String get bigEventCopiedEmail => 'E-postadressen er kopiert';
+
+  @override
+  String get bigEventCopiedLink => 'Lenken er kopiert';
 }

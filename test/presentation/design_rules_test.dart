@@ -90,6 +90,19 @@ const migratedFiles = <String>[
   'lib/presentation/screens/news/news_list_screen.dart',
   'lib/presentation/screens/news/news_detail_screen.dart',
   'lib/presentation/widgets/home/news_carousel.dart',
+  'lib/presentation/screens/big_events/big_event_screen.dart',
+  'lib/presentation/widgets/big_events/card.dart',
+  'lib/presentation/widgets/big_events/format.dart',
+  'lib/presentation/widgets/big_events/hero.dart',
+  'lib/presentation/widgets/big_events/bus_card.dart',
+  'lib/presentation/widgets/big_events/room_card.dart',
+  'lib/presentation/widgets/big_events/now_next_card.dart',
+  'lib/presentation/widgets/big_events/updates_card.dart',
+  'lib/presentation/widgets/big_events/checklist_card.dart',
+  'lib/presentation/widgets/big_events/tiles.dart',
+  'lib/presentation/widgets/big_events/contacts_section.dart',
+  'lib/presentation/widgets/big_events/links_section.dart',
+  'lib/presentation/widgets/big_events/states.dart',
 ];
 
 final _lineRules = <String, RegExp>{
