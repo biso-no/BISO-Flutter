@@ -21,8 +21,13 @@ class BusListNotifier extends AsyncNotifier<BusList> {
   final BusListQuery query;
 
   /// Ticks and undos still waiting for the server. A refresh while any wait
-  /// would show the row as it was, so it is held back until they are done.
+  /// would show the row as it was, so it is held until they are done.
   int _pending = 0;
+
+  /// A refresh was asked for, or may have landed on a pending tick, and is
+  /// due once nothing is pending.
+  bool _refreshDue = false;
+  bool _refreshing = false;
 
   @override
   Future<BusList> build() => ref
@@ -30,13 +35,26 @@ class BusListNotifier extends AsyncNotifier<BusList> {
       .fetchBusList(query.slug, query.busId, query.leg);
 
   /// Asks the server again, keeping the current list on screen meanwhile.
+  /// While ticks are pending it waits and runs once they are done.
   Future<void> refresh() async {
+    if (_pending > 0) {
+      _refreshDue = true;
+      return;
+    }
+    _refreshDue = false;
+    _refreshing = true;
     ref.invalidateSelf();
     try {
       await future;
     } catch (_) {
       // The failure is in `state`, as it was for the first load.
+    } finally {
+      _refreshing = false;
     }
+  }
+
+  void _settled() {
+    if (_pending == 0 && ref.mounted) unawaited(refresh());
   }
 
   /// Ticks [participantId] on, or off again with [undo]. Returns null when
@@ -67,6 +85,8 @@ class BusListNotifier extends AsyncNotifier<BusList> {
       ),
     );
     _pending++;
+    // A refresh already on its way may land on this row with older data.
+    if (_refreshing) _refreshDue = true;
     try {
       final answer = await ref
           .read(busCheckinApiProvider)
@@ -88,23 +108,35 @@ class BusListNotifier extends AsyncNotifier<BusList> {
           total: answer.total,
         ),
       );
-      if (_pending == 0) unawaited(refresh());
+      _settled();
       return null;
     } on BusCheckinException catch (error) {
-      _revert(person, delta);
+      _revert(person);
       return error.kind;
     } catch (_) {
-      _revert(person, delta);
+      _revert(person);
       return BusCheckinErrorKind.server;
     }
   }
 
-  void _revert(BusListPerson person, int delta) {
+  /// Puts [person] back. The count follows the rows for now and the server
+  /// sets it once nothing is pending.
+  void _revert(BusListPerson person) {
     if (!ref.mounted) return;
     _pending--;
     final current = state.value;
-    if (current == null) return;
-    state = AsyncData(_with(current, person, onBoard: current.onBoard - delta));
+    if (current != null) {
+      final restored = _with(current, person);
+      state = AsyncData(
+        _with(
+          current,
+          person,
+          onBoard: restored.people.where((p) => p.checkedIn).length,
+        ),
+      );
+    }
+    _refreshDue = true;
+    _settled();
   }
 
   BusList _with(

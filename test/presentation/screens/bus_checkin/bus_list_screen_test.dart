@@ -379,4 +379,114 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2/2'), findsOneWidget);
   });
+
+  testWidgets("a refresh during a pending tick doesn't undo it", (
+    tester,
+  ) async {
+    var served = _list([kari, ola]);
+    api.onFetchBusList = (_, _, _) => served;
+    final answer = Completer<TickAnswer>();
+    api.onTick = (_, _) => answer.future;
+    await pump(tester);
+
+    await tester.tap(find.text('Check in'));
+    await tester.pump();
+    // Pull to refresh while the tick waits: the server still says "missing".
+    await tester.fling(find.text('Ola Hansen'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2 on board'), findsOneWidget);
+    expect(api.busListCalls.length, 1);
+
+    final done = _person(
+      'p1',
+      'Kari Nordmann',
+      checkedIn: true,
+      at: DateTime.utc(2027, 1, 24, 13, 10),
+      method: BusCheckinMethod.manual,
+    );
+    served = _list([done, ola]);
+    answer.complete(TickAnswer(person: done, onBoard: 2, total: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2 on board'), findsOneWidget);
+    expect(find.text('Missing (1)'), findsNothing);
+  });
+
+  testWidgets('two ticks at once both land', (tester) async {
+    final lara = _person('p4', 'Lara Berg');
+    var served = _list([kari, lara, ola]);
+    api.onFetchBusList = (_, _, _) => served;
+    final answers = <String, Completer<TickAnswer>>{
+      'p1': Completer(),
+      'p4': Completer(),
+    };
+    api.onTick = (id, _) => answers[id]!.future;
+    await pump(tester);
+
+    await tester.tap(find.text('Check in').first);
+    await tester.tap(find.text('Check in').last);
+    await tester.pump();
+    expect(find.text('3 of 3 on board'), findsOneWidget);
+
+    TickAnswer on(BusListPerson p, int n) => TickAnswer(
+      person: _person(
+        p.participantId,
+        p.name,
+        checkedIn: true,
+        at: DateTime.utc(2027, 1, 24, 13, 10),
+        method: BusCheckinMethod.manual,
+      ),
+      onBoard: n,
+      total: 3,
+    );
+    final first = on(kari, 2);
+    final second = on(lara, 3);
+    served = _list([first.person, second.person, ola]);
+    answers['p4']!.complete(second);
+    answers['p1']!.complete(first);
+    await tester.pumpAndSettle();
+    expect(find.text('3 of 3 on board'), findsOneWidget);
+    expect(find.text('Missing (1)'), findsNothing);
+  });
+
+  testWidgets('a failed tick after a refresh leaves the right count', (
+    tester,
+  ) async {
+    var served = _list([kari, ola]);
+    api.onFetchBusList = (_, _, _) => served;
+    final answer = Completer<TickAnswer>();
+    api.onTick = (_, _) => answer.future;
+    await pump(tester);
+
+    await tester.tap(find.text('Check in'));
+    await tester.pump();
+    // The server counted someone else on while the tick waited.
+    final late = _person(
+      'p5',
+      'Sen Person',
+      checkedIn: true,
+      at: DateTime.utc(2027, 1, 24, 13, 8),
+      method: BusCheckinMethod.scan,
+    );
+    served = _list([kari, ola, late]);
+    await tester.fling(find.text('Ola Hansen'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    answer.completeError(
+      const BusCheckinException(BusCheckinErrorKind.network),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 3 on board'), findsOneWidget);
+    expect(find.text('Missing (1)'), findsOneWidget);
+  });
+
+  testWidgets('a failed refresh under a showing list says so', (tester) async {
+    api.onFetchBusList = (_, _, _) => _list([kari, ola]);
+    await pump(tester);
+    api.onFetchBusList = (_, _, _) =>
+        throw const BusCheckinException(BusCheckinErrorKind.network);
+    await tester.fling(find.text('Ola Hansen'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('No connection, try again'), findsOneWidget);
+    expect(find.text('Kari Nordmann'), findsOneWidget);
+  });
 }

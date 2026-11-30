@@ -78,6 +78,20 @@ class _BusListScreenState extends ConsumerState<BusListScreen> {
           break;
       }
     }
+    // A refresh that failed under a list already showing keeps the list, so
+    // say so.
+    if (next.hasError && next.hasValue && !next.isLoading && _closed == null) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              _errorText(l10n, error) ?? l10n.somethingWentWrongMessage,
+            ),
+          ),
+        );
+    }
   }
 
   Future<void> _tick(
