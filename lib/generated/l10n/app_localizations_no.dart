@@ -3662,4 +3662,58 @@ class AppLocalizationsNo extends AppLocalizations {
 
   @override
   String get bigEventInfoNotFound => 'Fant ikke siden';
+
+  @override
+  String get busCheckinTitle => 'Innsjekk på buss';
+
+  @override
+  String get busCheckinSubtitle => 'Skann medlemsbevis ved bussdøra';
+
+  @override
+  String get busCheckinChooseEvent => 'Velg arrangement';
+
+  @override
+  String busCheckinBusCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count busser',
+      one: '1 buss',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get busCheckinLeg => 'Retning';
+
+  @override
+  String get busCheckinLegOut => 'Ut';
+
+  @override
+  String get busCheckinLegHome => 'Hjem';
+
+  @override
+  String get busCheckinChooseBus => 'Velg buss';
+
+  @override
+  String busCheckinDepartsOut(String time) {
+    return 'Ut: $time';
+  }
+
+  @override
+  String busCheckinDepartsHome(String time) {
+    return 'Hjem: $time';
+  }
+
+  @override
+  String get busCheckinNoAccess => 'Du har ikke tilgang til innsjekk på buss';
+
+  @override
+  String get busCheckinSignedOut => 'Logg inn for å sjekke inn';
+
+  @override
+  String get busCheckinNotReady => 'Innsjekk er ikke klar';
+
+  @override
+  String get busCheckinCheckFailed => 'Kunne ikke sjekke tilgangen din';
 }

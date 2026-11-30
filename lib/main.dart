@@ -65,6 +65,7 @@ import 'presentation/screens/news/news_detail_screen.dart';
 import 'presentation/screens/news/news_list_screen.dart';
 import 'presentation/screens/events/large_event_screen.dart';
 import 'presentation/screens/scanner/scanner_route.dart';
+import 'presentation/screens/bus_checkin/bus_checkin_route.dart';
 import 'data/models/large_event_model.dart';
 import 'data/models/update_decision.dart';
 import 'data/services/large_event_service.dart';
@@ -345,6 +346,7 @@ final _router = GoRouter(
     ),
 
     membershipScannerRoute(),
+    busCheckinRoute(),
 
     // Main app shell with tab navigation
     ShellRoute(

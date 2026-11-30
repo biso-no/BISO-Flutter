@@ -3652,4 +3652,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bigEventInfoNotFound => 'Page not found';
+
+  @override
+  String get busCheckinTitle => 'Bus check-in';
+
+  @override
+  String get busCheckinSubtitle => 'Scan member passes at the bus door';
+
+  @override
+  String get busCheckinChooseEvent => 'Choose an event';
+
+  @override
+  String busCheckinBusCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count buses',
+      one: '1 bus',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get busCheckinLeg => 'Direction';
+
+  @override
+  String get busCheckinLegOut => 'Out';
+
+  @override
+  String get busCheckinLegHome => 'Home';
+
+  @override
+  String get busCheckinChooseBus => 'Choose a bus';
+
+  @override
+  String busCheckinDepartsOut(String time) {
+    return 'Out: $time';
+  }
+
+  @override
+  String busCheckinDepartsHome(String time) {
+    return 'Home: $time';
+  }
+
+  @override
+  String get busCheckinNoAccess => 'You don\'t have access to bus check-in';
+
+  @override
+  String get busCheckinSignedOut => 'Sign in to check people in';
+
+  @override
+  String get busCheckinNotReady => 'Check-in isn\'t ready';
+
+  @override
+  String get busCheckinCheckFailed => 'Couldn\'t check your access';
 }

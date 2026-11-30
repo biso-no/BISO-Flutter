@@ -4105,5 +4105,19 @@
   "bigEventCopiedLink": "Lenken er kopiert",
   "bigEventProgrammeEmpty": "Programmet kommer snart",
   "bigEventUpdatesEmpty": "Ingen oppdateringer ennå",
-  "bigEventInfoNotFound": "Fant ikke siden"
+  "bigEventInfoNotFound": "Fant ikke siden",
+  "busCheckinTitle": "Innsjekk på buss",
+  "busCheckinSubtitle": "Skann medlemsbevis ved bussdøra",
+  "busCheckinChooseEvent": "Velg arrangement",
+  "busCheckinBusCount": "{count, plural, =1{1 buss} other{{count} busser}}",
+  "busCheckinLeg": "Retning",
+  "busCheckinLegOut": "Ut",
+  "busCheckinLegHome": "Hjem",
+  "busCheckinChooseBus": "Velg buss",
+  "busCheckinDepartsOut": "Ut: {time}",
+  "busCheckinDepartsHome": "Hjem: {time}",
+  "busCheckinNoAccess": "Du har ikke tilgang til innsjekk på buss",
+  "busCheckinSignedOut": "Logg inn for å sjekke inn",
+  "busCheckinNotReady": "Innsjekk er ikke klar",
+  "busCheckinCheckFailed": "Kunne ikke sjekke tilgangen din"
 }

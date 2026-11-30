@@ -6506,6 +6506,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page not found'**
   String get bigEventInfoNotFound;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Bus check-in'**
+  String get busCheckinTitle;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Scan member passes at the bus door'**
+  String get busCheckinSubtitle;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an event'**
+  String get busCheckinChooseEvent;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bus} other{{count} buses}}'**
+  String busCheckinBusCount(int count);
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get busCheckinLeg;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get busCheckinLegOut;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get busCheckinLegHome;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a bus'**
+  String get busCheckinChooseBus;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Out: {time}'**
+  String busCheckinDepartsOut(String time);
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Home: {time}'**
+  String busCheckinDepartsHome(String time);
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have access to bus check-in'**
+  String get busCheckinNoAccess;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to check people in'**
+  String get busCheckinSignedOut;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in isn\'t ready'**
+  String get busCheckinNotReady;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your access'**
+  String get busCheckinCheckFailed;
 }
 
 class _AppLocalizationsDelegate
