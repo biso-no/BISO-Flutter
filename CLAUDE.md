@@ -768,6 +768,40 @@ const String AI_API_URL = 'https://68233095312e736521e7.appwrite.biso.no/';
 - **Spec**: BISO-Sites `docs/superpowers/specs/2026-11-24-big-events-design.md` (D8, D11, D13).
   Backend: BISO-Sites `packages/shared/big-events/view/` and `apps/api/src/app/api/big-events/`.
 
+#### 🚌 Bus check-in (Winter Games bus door)
+- **What it is**: helpers with check-in access scan member passes at the bus door, per big event,
+  bus and leg, and see the answer. It reads `apps/api` `GET /api/big-events/checkin` (access),
+  `GET /api/big-events/<slug>/buses/<busId>?leg=` (the bus list), `POST …/<slug>/scan` and
+  `POST …/<slug>/tick` (`BusCheckinApiClient`). The server decides who may scan which bus.
+- **The Explore tile shows only with access.** `BusCheckinAccessNotifier` keeps the answer in
+  memory for `maxAge` (5 minutes), and refreshes it on resume and when Explore opens, like the
+  scanner tile.
+- **The last event, bus and leg are remembered per account** (`bus_checkin_choice_<userId>`). They
+  are used only while access still lists that bus and, if chosen on an earlier Oslo day, while the
+  leg is still that day's default. The leg defaults to Home on the Oslo day a home departure
+  leaves, otherwise Out.
+- **The scanner reuses** `ScannerCamera`, `ScanGate` (one scan per member per 20 s; `forget` frees
+  a member whose scan got no answer, so "try again" works) and `PassColors` plus the haptics.
+- **Answers and tones**: ok green; already checked in amber; wrong bus, no bus and invalid pass red;
+  expired pass orange; not on the list grey. No connection, rate limited and failed are the app's
+  own, also grey, and the pass can be shown again at once.
+- **403 closes the scanner and re-checks access. 401 never signs out**: it re-checks access and
+  shows "failed". Check-in is online only.
+- **The count** is seeded from the bus list when the scanner opens, then follows scan answers and
+  list ticks.
+- **On the bus list, ticks are optimistic** and put back if the server refuses. Refreshes wait while
+  ticks are pending, and the count always comes back from the server.
+- **Phones appear only in the bus list.** Nothing is cached beyond the last choice.
+- **Location**: `lib/providers/bus_checkin/` (access and choice, scan controller, list),
+  `lib/data/services/bus_checkin_api_client.dart`, `lib/data/models/bus_checkin.dart`,
+  `lib/presentation/screens/bus_checkin/`, `lib/presentation/widgets/bus_checkin/`,
+  `lib/providers/member_pass/scan_gate.dart`. The tile is in `explore_screen.dart`.
+- **Routes**: `/explore/bus-checkin` (gate and bus choice), `/explore/bus-checkin/scan` and
+  `/explore/bus-checkin/list`, full screen and outside the shell.
+- **Spec**: BISO-Sites `docs/superpowers/specs/2026-11-24-big-events-design.md` (D10, D11).
+  Backend: BISO-Sites `packages/shared/big-events/checkin/` and
+  `apps/api/src/app/api/big-events/checkin/`.
+
 #### 💼 Jobs/Volunteer Board
 - **Opportunity Listings**: Browse available positions by campus
   (`lib/presentation/screens/explore/jobs_screen.dart`).
