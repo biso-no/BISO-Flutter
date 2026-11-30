@@ -3706,4 +3706,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get busCheckinCheckFailed => 'Couldn\'t check your access';
+
+  @override
+  String get busCheckinList => 'List';
+
+  @override
+  String get busCheckinChangeBus => 'Change bus';
+
+  @override
+  String busCheckinOnBoard(int onBoard, int total) {
+    return '$onBoard of $total on board';
+  }
+
+  @override
+  String busCheckinOk(String name, String bus) {
+    return '$name · $bus ✓';
+  }
+
+  @override
+  String busCheckinAlready(String name) {
+    return '$name is already on board';
+  }
+
+  @override
+  String busCheckinWrongBus(String name, String bus) {
+    return 'Wrong bus. $name should be on $bus';
+  }
+
+  @override
+  String busCheckinNoBus(String name) {
+    return '$name has no seat on a bus';
+  }
+
+  @override
+  String get busCheckinNotOnList => 'Not on the participant list';
+
+  @override
+  String get busCheckinInvalidPass => 'Invalid member pass';
+
+  @override
+  String get busCheckinExpiredPass =>
+      'Member pass expired, ask them to open it again';
+
+  @override
+  String get busCheckinNoConnection => 'No connection, try again';
+
+  @override
+  String get busCheckinRateLimited => 'A bit too fast, wait a moment';
+
+  @override
+  String get busCheckinScanFailed => 'Couldn\'t check, try again';
+
+  @override
+  String get busCheckinAccessLost => 'You no longer have access';
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:biso/core/theme/premium_theme.dart';
+import 'package:biso/data/services/scanner_camera.dart';
 import 'package:biso/generated/l10n/app_localizations.dart';
 import 'package:biso/presentation/screens/bus_checkin/bus_checkin_gate.dart';
 import 'package:biso/presentation/screens/bus_checkin/bus_checkin_route.dart';
@@ -19,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/biso_screen_harness.dart';
 import '../../../helpers/fake_bus_checkin_api.dart';
+import '../../../helpers/fake_member_pass_api.dart' show FakeScannerCamera;
 
 void main() {
   late FixedBusCheckinAccess access;
@@ -41,6 +43,8 @@ void main() {
       }),
       busCheckinClockProvider.overrideWithValue(() => now),
       busCheckinUserIdProvider.overrideWithValue('u1'),
+      // The scanner opens over the gate in some of these tests.
+      scannerCameraFactoryProvider.overrideWithValue(FakeScannerCamera.new),
     ];
   }
 

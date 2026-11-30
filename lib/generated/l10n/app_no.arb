@@ -4119,5 +4119,19 @@
   "busCheckinNoAccess": "Du har ikke tilgang til innsjekk på buss",
   "busCheckinSignedOut": "Logg inn for å sjekke inn",
   "busCheckinNotReady": "Innsjekk er ikke klar",
-  "busCheckinCheckFailed": "Kunne ikke sjekke tilgangen din"
+  "busCheckinCheckFailed": "Kunne ikke sjekke tilgangen din",
+  "busCheckinList": "Liste",
+  "busCheckinChangeBus": "Bytt buss",
+  "busCheckinOnBoard": "{onBoard} av {total} om bord",
+  "busCheckinOk": "{name} · {bus} ✓",
+  "busCheckinAlready": "{name} er allerede om bord",
+  "busCheckinWrongBus": "Feil buss. {name} skal med {bus}",
+  "busCheckinNoBus": "{name} har ingen bussplass",
+  "busCheckinNotOnList": "Står ikke på deltakerlisten",
+  "busCheckinInvalidPass": "Ugyldig medlemsbevis",
+  "busCheckinExpiredPass": "Medlemsbeviset er utløpt – be om å åpne det på nytt",
+  "busCheckinNoConnection": "Ingen dekning – prøv igjen",
+  "busCheckinRateLimited": "Litt for raskt – vent et øyeblikk",
+  "busCheckinScanFailed": "Kunne ikke sjekke – prøv igjen",
+  "busCheckinAccessLost": "Du har ikke lenger tilgang"
 }

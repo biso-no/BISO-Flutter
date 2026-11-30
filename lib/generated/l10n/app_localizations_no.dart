@@ -3716,4 +3716,57 @@ class AppLocalizationsNo extends AppLocalizations {
 
   @override
   String get busCheckinCheckFailed => 'Kunne ikke sjekke tilgangen din';
+
+  @override
+  String get busCheckinList => 'Liste';
+
+  @override
+  String get busCheckinChangeBus => 'Bytt buss';
+
+  @override
+  String busCheckinOnBoard(int onBoard, int total) {
+    return '$onBoard av $total om bord';
+  }
+
+  @override
+  String busCheckinOk(String name, String bus) {
+    return '$name · $bus ✓';
+  }
+
+  @override
+  String busCheckinAlready(String name) {
+    return '$name er allerede om bord';
+  }
+
+  @override
+  String busCheckinWrongBus(String name, String bus) {
+    return 'Feil buss. $name skal med $bus';
+  }
+
+  @override
+  String busCheckinNoBus(String name) {
+    return '$name har ingen bussplass';
+  }
+
+  @override
+  String get busCheckinNotOnList => 'Står ikke på deltakerlisten';
+
+  @override
+  String get busCheckinInvalidPass => 'Ugyldig medlemsbevis';
+
+  @override
+  String get busCheckinExpiredPass =>
+      'Medlemsbeviset er utløpt – be om å åpne det på nytt';
+
+  @override
+  String get busCheckinNoConnection => 'Ingen dekning – prøv igjen';
+
+  @override
+  String get busCheckinRateLimited => 'Litt for raskt – vent et øyeblikk';
+
+  @override
+  String get busCheckinScanFailed => 'Kunne ikke sjekke – prøv igjen';
+
+  @override
+  String get busCheckinAccessLost => 'Du har ikke lenger tilgang';
 }
