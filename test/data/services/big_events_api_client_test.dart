@@ -78,10 +78,16 @@ void main() {
         ],
       }, 200),
     );
-    final mine = await list.fetchMine();
-    expect(sent.single.url.toString(), 'https://api.biso.no/api/big-events');
+    final mine = await list.fetchMine(locale: 'no');
+    expect(
+      sent.single.url.toString(),
+      'https://api.biso.no/api/big-events?locale=no',
+    );
     expect(sent.single.headers['Authorization'], 'Bearer jwt-1');
     expect(mine.single.daysToGo, 3);
+
+    await list.fetchMine(locale: 'sv');
+    expect(sent.last.url.queryParameters['locale'], 'en');
   });
 
   test('401 retries once with a fresh token and never signs out', () async {
@@ -123,23 +129,26 @@ void main() {
       failsWith(BigEventsApiErrorKind.notFound, status: 404),
     );
     await expectLater(
-      clientWith((_) => http.Response('<html>nope</html>', 404)).fetchMine(),
+      clientWith((_) => http.Response('<html>nope</html>', 404))
+          .fetchMine(locale: 'en'),
       failsWith(BigEventsApiErrorKind.notDeployed, status: 404),
     );
     await expectLater(
-      clientWith((_) => json({'error': 'unexpected_error'}, 500)).fetchMine(),
+      clientWith((_) => json({'error': 'unexpected_error'}, 500))
+          .fetchMine(locale: 'en'),
       failsWith(BigEventsApiErrorKind.server, status: 500),
     );
     await expectLater(
-      clientWith((_) => http.Response('not json', 200)).fetchMine(),
+      clientWith((_) => http.Response('not json', 200)).fetchMine(locale: 'en'),
       failsWith(BigEventsApiErrorKind.server),
     );
     await expectLater(
-      clientWith((_) => throw TimeoutException('slow')).fetchMine(),
+      clientWith((_) => throw TimeoutException('slow')).fetchMine(locale: 'en'),
       failsWith(BigEventsApiErrorKind.network),
     );
     await expectLater(
-      clientWith((_) => throw http.ClientException('down')).fetchMine(),
+      clientWith((_) => throw http.ClientException('down'))
+          .fetchMine(locale: 'en'),
       failsWith(BigEventsApiErrorKind.network),
     );
   });

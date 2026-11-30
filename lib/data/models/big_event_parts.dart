@@ -12,6 +12,14 @@ List<Map<String, dynamic>> mapList(Object? value) => value is List
       ]
     : const [];
 
+/// The strings in [value] when it is a list; empty when it isn't one.
+List<String> _stringList(Object? value) => value is List
+    ? [
+        for (final item in value)
+          if (item is String) item,
+      ]
+    : const [];
+
 String? optString(Object? value) => value is String ? value : null;
 
 String string(Object? value) => value is String ? value : '';
@@ -115,10 +123,7 @@ class BigEventRoom extends Equatable {
   factory BigEventRoom.fromJson(Map<String, dynamic> json) => BigEventRoom(
     name: string(json['name']),
     number: optString(json['number']),
-    roommates: [
-      for (final r in json['roommates'] as List? ?? const [])
-        if (r is String) r,
-    ],
+    roommates: _stringList(json['roommates']),
   );
 
   final String name;
@@ -157,10 +162,7 @@ class BigEventGroup extends Equatable {
   factory BigEventGroup.fromJson(Map<String, dynamic> json) => BigEventGroup(
     kind: BigEventGroupKind.parse(json['kind']),
     name: string(json['name']),
-    members: [
-      for (final m in json['members'] as List? ?? const [])
-        if (m is String) m,
-    ],
+    members: _stringList(json['members']),
   );
 
   final BigEventGroupKind kind;

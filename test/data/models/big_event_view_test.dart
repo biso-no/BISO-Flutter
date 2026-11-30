@@ -160,6 +160,23 @@ void main() {
     expect(summary.daysToGo, isNull);
   });
 
+  test('a list field of the wrong type reads as empty', () {
+    final json = fullView()
+      ..['room'] = {'name': 'Cabin', 'number': '12', 'roommates': 'Bo, Cy'}
+      ..['groups'] = [
+        {
+          'kind': 'buddy',
+          'name': 'Buddies',
+          'members': {'a': 'Bo'},
+        },
+      ];
+    final view = BigEventView.fromJson(json);
+    expect(view.room?.number, '12');
+    expect(view.room?.roommates, isEmpty);
+    expect(view.groups.single.name, 'Buddies');
+    expect(view.groups.single.members, isEmpty);
+  });
+
   test('toJson round-trips', () {
     final view = BigEventView.fromJson(fullView());
     expect(BigEventView.fromJson(view.toJson()), view);

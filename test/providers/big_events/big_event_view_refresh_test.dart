@@ -101,6 +101,24 @@ void main() {
     });
   });
 
+  test('keeps refreshing after an unexpected failure', () {
+    fakeAsync((async) {
+      save('Saved');
+      async.flushMicrotasks();
+      api.viewFailure = StateError('unexpected');
+      final app = BigEventsTestApp(api);
+      app.watch();
+      async.flushMicrotasks();
+      expect(api.viewCalls, 1);
+      expect(app.current?.view, bigEventView('Saved'));
+
+      api.viewFailure = null;
+      async.elapse(bigEventRefreshEvery);
+      expect(api.viewCalls, 2);
+      expect(app.current, BigEventViewState(view: bigEventView('WG')));
+    });
+  });
+
   test('shows the saved trip at once while it fetches', () async {
     await save('Saved');
     api

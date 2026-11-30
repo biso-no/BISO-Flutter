@@ -49,16 +49,17 @@ final bigEventsUserIdProvider = Provider<String?>(
 String _apiLocale(Locale locale) => locale.languageCode == 'no' ? 'no' : 'en';
 
 /// The signed-in student's big events whose phase isn't hidden, for the Home
-/// card. Signed out, or on any failure, the list is empty: Home never breaks
-/// over a trip.
+/// card, named in the app language. Signed out, or on any failure, the list
+/// is empty: Home never breaks over a trip.
 final myBigEventsProvider = FutureProvider.autoDispose<List<BigEventSummary>>((
   ref,
 ) async {
   final userId = ref.watch(bigEventsUserIdProvider);
   if (userId == null || userId.isEmpty) return const [];
+  final locale = ref.watch(localeProvider.select(_apiLocale));
   final api = ref.watch(bigEventsApiProvider);
   try {
-    final events = await api.fetchMine();
+    final events = await api.fetchMine(locale: locale);
     return [
       for (final event in events)
         if (event.phase != BigEventPhase.hidden) event,
@@ -73,7 +74,8 @@ final myBigEventsProvider = FutureProvider.autoDispose<List<BigEventSummary>>((
 ///
 /// A [view] with [cachedAt] set was saved on this device at that time. With
 /// [refreshing], a fetch is running behind it; otherwise the fetch failed
-/// with [error] (`network`, `server`, or `unauthorized` while signed in).
+/// with [error] (`network`, `server`, `notDeployed`, or `unauthorized` while
+/// signed in).
 /// An [error] without a [view] is a state of its own: signed out
 /// (`unauthorized`), not on the list, over, unavailable, or a failure with
 /// nothing saved.
@@ -98,8 +100,9 @@ class BigEventViewState extends Equatable {
 ///
 /// A first look (opening the screen, another student, another language)
 /// shows the view saved on this device at once, then the fetched one. A fetch
-/// that fails on the network, the server or the token keeps the saved view
-/// (this language's, else the other's), marked with when it was saved.
+/// that fails on the network, the server, the token, a route not deployed yet
+/// or anything unexpected keeps the saved view (this language's, else the
+/// other's), marked with when it was saved.
 ///
 /// Fetches again when the app returns to the front, every
 /// [bigEventRefreshEvery] while watched and in front, and when the language
@@ -189,21 +192,35 @@ class BigEventViewNotifier extends AsyncNotifier<BigEventViewState> {
         // A 401 here is a token hiccup: the student is signed in.
         case BigEventsApiErrorKind.network ||
             BigEventsApiErrorKind.server ||
-            BigEventsApiErrorKind.unauthorized:
-          final saved = await _saved(build, cache);
-          return BigEventViewState(
-            view: saved?.view,
-            cachedAt: saved?.savedAt,
-            error: e.kind,
-          );
+            BigEventsApiErrorKind.unauthorized ||
+            BigEventsApiErrorKind.notDeployed:
+          return _failed(build, cache, e.kind);
         case BigEventsApiErrorKind.notParticipant ||
             BigEventsApiErrorKind.notFound:
           await cache.clear(userId, slug);
           return BigEventViewState(error: e.kind);
-        case BigEventsApiErrorKind.notDeployed:
-          return BigEventViewState(error: e.kind);
       }
+    } catch (e) {
+      // Anything else (a reply that doesn't parse, a token that throws) is
+      // the server's failure: the saved view stays, and so do the refreshes,
+      // which an error state would stop.
+      logPrint('Big event trip could not be read: $e');
+      return _failed(build, cache, BigEventsApiErrorKind.server);
     }
+  }
+
+  /// A failed fetch: the saved view, if any, with [error].
+  Future<BigEventViewState> _failed(
+    _ViewBuild build,
+    BigEventCache cache,
+    BigEventsApiErrorKind error,
+  ) async {
+    final saved = await _saved(build, cache);
+    return BigEventViewState(
+      view: saved?.view,
+      cachedAt: saved?.savedAt,
+      error: error,
+    );
   }
 
   /// The view to show after a failed fetch: the one saved in this language,

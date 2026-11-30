@@ -11,8 +11,9 @@ import 'api_auth.dart';
 /// The big event endpoints on `apps/api`. The server decides who is on the
 /// trip; the app only asks.
 abstract interface class BigEventsApi {
-  /// My visible big events, soonest first.
-  Future<List<BigEventSummary>> fetchMine();
+  /// My visible big events, soonest first, named in [locale] (`no` or
+  /// `en`; anything else is sent as `en`).
+  Future<List<BigEventSummary>> fetchMine({required String locale});
 
   /// My trip view for [slug] in [locale] (`no` or `en`; anything else is
   /// sent as `en`).
@@ -63,8 +64,11 @@ class BigEventsApiClient implements BigEventsApi {
   static final RegExp _safeError = RegExp(r'^[a-z_]{1,40}$');
 
   @override
-  Future<List<BigEventSummary>> fetchMine() async {
-    final body = await _get('/api/big-events');
+  Future<List<BigEventSummary>> fetchMine({required String locale}) async {
+    final body = await _get(
+      '/api/big-events',
+      query: {'locale': _locale(locale)},
+    );
     final events = body['events'];
     if (events is! List) throw _badBody();
     return [
@@ -77,12 +81,14 @@ class BigEventsApiClient implements BigEventsApi {
   Future<BigEventView> fetchView(String slug, {required String locale}) async {
     final body = await _get(
       '/api/big-events/${Uri.encodeComponent(slug)}',
-      query: {'locale': locale == 'no' ? 'no' : 'en'},
+      query: {'locale': _locale(locale)},
     );
     final view = body['view'];
     if (view is! Map) throw _badBody();
     return BigEventView.fromJson(asMap(view));
   }
+
+  static String _locale(String locale) => locale == 'no' ? 'no' : 'en';
 
   BigEventsApiException _badBody() => const BigEventsApiException(
     BigEventsApiErrorKind.server,

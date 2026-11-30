@@ -60,6 +60,17 @@ void main() {
       ]);
     });
 
+    test('lists my big events in the app language', () async {
+      api.mine = [_summary(_slug, BigEventPhase.before)];
+      final app = BigEventsTestApp(api);
+      await mine(app);
+      expect(api.mineLocales, ['no']);
+
+      await app.container.read(localeProvider.notifier).setLocale('en');
+      await mine(app);
+      expect(api.mineLocales, ['no', 'en']);
+    });
+
     test('an error lists no big events, so Home never breaks', () async {
       api.mineFailure = _network;
       expect(await mine(BigEventsTestApp(api)), isEmpty);
@@ -270,12 +281,46 @@ void main() {
       expect(await bigEventViewKeys(), isEmpty);
     });
 
-    test('an unexpected failure is an error', () async {
-      api.viewFailure = StateError('unexpected');
+    test('an unexpected failure keeps the saved trip', () async {
       final app = BigEventsTestApp(api);
+      await app.view();
 
-      await expectLater(app.view(), throwsStateError);
-      expect(app.async.error, isStateError);
+      // Read as the server's failure.
+      api.viewFailure = StateError('unexpected');
+      await app.refresh();
+      expect(
+        app.current,
+        BigEventViewState(
+          view: _view('WG'),
+          cachedAt: _t0,
+          error: BigEventsApiErrorKind.server,
+        ),
+      );
+
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      expect(
+        await BigEventsTestApp(api).view(),
+        const BigEventViewState(error: BigEventsApiErrorKind.server),
+      );
+    });
+
+    test('a route not deployed yet keeps the saved trip', () async {
+      final app = BigEventsTestApp(api);
+      await app.view();
+
+      api.viewFailure = const BigEventsApiException(
+        BigEventsApiErrorKind.notDeployed,
+        statusCode: 404,
+      );
+      await app.refresh();
+      expect(
+        app.current,
+        BigEventViewState(
+          view: _view('WG'),
+          cachedAt: _t0,
+          error: BigEventsApiErrorKind.notDeployed,
+        ),
+      );
     });
   });
 }

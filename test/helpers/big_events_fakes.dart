@@ -23,20 +23,27 @@ const bigEventsNetworkFailure = BigEventsApiException(
 class FakeBigEventsApi implements BigEventsApi {
   List<BigEventSummary> mine = const [];
   Object? mineFailure;
-  int mineCalls = 0;
+
+  /// The language of each list fetch.
+  final List<String> mineLocales = [];
 
   BigEventView? view;
   Object? viewFailure;
   final List<String> viewLocales = [];
 
+  /// The slug of each view fetch.
+  final List<String> viewSlugs = [];
+
   bool hold = false;
   final List<Completer<void>> held = [];
+
+  int get mineCalls => mineLocales.length;
 
   int get viewCalls => viewLocales.length;
 
   @override
-  Future<List<BigEventSummary>> fetchMine() async {
-    mineCalls++;
+  Future<List<BigEventSummary>> fetchMine({required String locale}) async {
+    mineLocales.add(locale);
     if (mineFailure case final failure?) throw failure;
     return mine;
   }
@@ -44,6 +51,7 @@ class FakeBigEventsApi implements BigEventsApi {
   @override
   Future<BigEventView> fetchView(String slug, {required String locale}) async {
     viewLocales.add(locale);
+    viewSlugs.add(slug);
     if (hold) {
       final gate = Completer<void>();
       held.add(gate);
