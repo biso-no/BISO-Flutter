@@ -773,24 +773,35 @@ const String AI_API_URL = 'https://68233095312e736521e7.appwrite.biso.no/';
   bus and leg, and see the answer. It reads `apps/api` `GET /api/big-events/checkin` (access),
   `GET /api/big-events/checkin/<slug>/buses/<busId>?leg=` (the bus list),
   `POST /api/big-events/checkin/<slug>/scan` and `POST /api/big-events/checkin/<slug>/tick` (`BusCheckinApiClient`). The server decides who may scan which bus.
+  Every call sends `?locale=no|en` from the app language, as the trip does.
 - **The Explore tile shows only with access.** `BusCheckinAccessNotifier` keeps the answer in
   memory for `maxAge` (5 minutes), and refreshes it on resume and when Explore opens, like the
-  scanner tile.
+  scanner tile. A failed check or "not ready" is never kept, so the next one asks again; the
+  gate offers Try again for both.
 - **The last event, bus and leg are remembered per account** (`bus_checkin_choice_<userId>`). They
   are used only while access still lists that bus and, if chosen on an earlier Oslo day, while the
-  leg is still that day's default. The leg defaults to Home on the Oslo day a home departure
-  leaves, otherwise Out.
+  leg is still that day's default. The leg defaults per event to Home on the Oslo day any of its
+  buses leaves for home, otherwise Out (`defaultBusCheckinLeg`, for both the choose screen and a
+  remembered choice).
 - **The scanner reuses** `ScannerCamera`, `ScanGate` (one scan per member per 20 s; `forget` frees
-  a member whose scan got no answer, so "try again" works) and `PassColors` plus the haptics.
+  a member whose scan got no answer, so "try again" works; after an expired pass `holdCodeOnly`
+  holds only that code, so the pass opened again scans at once) and `PassColors` plus the haptics.
+- **The screen stays on while the bus scanner is open** (`wakelock_plus` through
+  `busCheckinKeepAwakeProvider`), and may lock again on leaving. The membership scanner doesn't.
 - **Answers and tones**: ok green; already checked in amber; wrong bus, no bus and invalid pass red;
-  expired pass orange; not on the list grey. No connection, rate limited and failed are the app's
+  expired pass orange; not on the list grey, with "Open list" (no ticket is connected to that
+  account, so they are checked in by hand). No connection, rate limited and failed are the app's
   own, also grey, and the pass can be shown again at once.
-- **403 (and 404 not found) close the scanner and re-check access; 503 closes it as "not ready".
-  401 never signs out**: it re-checks access and shows "failed". Check-in is online only.
+- **A scan has 10 s in all** (`scanBudget`: the token, the request and a 401 retry), then it reads
+  "No connection". Ticks and list reads keep their 20 s timeouts.
+- **403 (and 404 not found) close the scanner and re-check access; only a 503 `not_configured`
+  closes it as "not ready"** (any other 503 is a failure to retry). **401 never signs out**: it
+  re-checks access and shows "failed". Check-in is online only.
 - **The count** is seeded from the bus list when the scanner opens, then follows scan answers and
   list ticks.
-- **On the bus list, ticks are optimistic** and put back if the server refuses. Refreshes wait while
-  ticks are pending, and the count always comes back from the server.
+- **On the bus list, ticks are optimistic** and put back if the server refuses. It refreshes on
+  resume too. Refreshes wait while ticks are pending, and the count always comes back from the
+  server.
 - **Phones appear only in the bus list.** Nothing is cached beyond the last choice.
 - **Location**: `lib/providers/bus_checkin/` (access and choice, scan controller, list),
   `lib/data/services/bus_checkin_api_client.dart`, `lib/data/models/bus_checkin.dart`,
