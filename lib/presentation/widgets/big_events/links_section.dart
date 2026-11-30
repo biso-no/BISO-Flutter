@@ -8,7 +8,7 @@ import 'format.dart';
 import 'open_link.dart';
 
 /// The organizers' links (feedback form, ski rental…), each opened in the
-/// browser.
+/// browser, the mail app or the phone.
 class BigEventLinksSection extends ConsumerWidget {
   const BigEventLinksSection({super.key, required this.links});
 
@@ -20,7 +20,7 @@ class BigEventLinksSection extends ConsumerWidget {
     final palette = BisoPalette.of(context);
     final shown = [
       for (final link in links)
-        if (bigEventWebUri(link.url) case final uri?) (link: link, uri: uri),
+        if (bigEventLinkUri(link.url) case final uri?) (link: link, uri: uri),
     ];
     if (shown.isEmpty) return const SizedBox.shrink();
     return BisoSection(
@@ -31,24 +31,38 @@ class BigEventLinksSection extends ConsumerWidget {
         children: [
           for (final (:link, :uri) in shown)
             BisoListRow(
-              leading: const BisoIconTile(icon: CupertinoIcons.link),
-              title: link.label.isEmpty ? uri.host : link.label,
-              subtitle: link.label.isEmpty ? null : uri.host,
+              leading: BisoIconTile(icon: _iconFor(uri)),
+              title: link.label.isEmpty ? _where(uri) : link.label,
+              subtitle: link.label.isEmpty ? null : _where(uri),
               trailing: Icon(
                 CupertinoIcons.arrow_up_right,
                 size: 17,
                 color: palette.muted,
               ),
+              // With nothing to open it, the address itself is copied.
               onTap: () => openBigEventLink(
                 context,
                 ref,
                 uri,
-                copyText: link.url,
-                copiedMessage: l10n.bigEventCopiedLink,
+                copyText: uri.hasAuthority ? link.url : uri.path,
+                copiedMessage: switch (uri.scheme) {
+                  'mailto' => l10n.bigEventCopiedEmail,
+                  'tel' => l10n.bigEventCopiedPhone,
+                  _ => l10n.bigEventCopiedLink,
+                },
               ),
             ),
         ],
       ),
     );
+  }
+
+  /// The site, the email address or the phone number a link goes to.
+  static String _where(Uri uri) => uri.hasAuthority ? uri.host : uri.path;
+
+  static IconData _iconFor(Uri uri) {
+    if (uri.isScheme('mailto')) return CupertinoIcons.mail;
+    if (uri.isScheme('tel')) return CupertinoIcons.phone;
+    return CupertinoIcons.link;
   }
 }

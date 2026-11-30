@@ -27,7 +27,8 @@ const _goingHomeUpdates = 3;
 /// contacts and links, changing with the trip's phase.
 ///
 /// Every state pulls to refresh. A trip saved on the phone shows at once,
-/// with when it was saved, while a fetch runs or when one fails.
+/// with when it was saved, while a fetch runs or when one fails; saved on an
+/// earlier day, without Now / Next and today's programme.
 class BigEventScreen extends ConsumerStatefulWidget {
   const BigEventScreen({super.key, required this.slug});
 
@@ -81,7 +82,12 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
       if (view.phase.phase == BigEventPhase.hidden) {
         return _statePage(BigEventOverState(travel: view.event.travel));
       }
-      return _tripPage(view, state.cachedAt, updating: updating);
+      final now = ref.watch(bigEventsClockProvider)();
+      return _tripPage(
+        bigEventViewAsOf(view, state.cachedAt, now),
+        state.cachedAt,
+        updating: updating,
+      );
     }
     return _statePage(switch (state.error) {
       BigEventsApiErrorKind.notParticipant => const BigEventNotOnListState(),
@@ -236,6 +242,9 @@ class _BigEventScreenState extends ConsumerState<BigEventScreen> {
               updates: unpinned.take(_goingHomeUpdates).toList(),
               seeAll: unpinned.length > _goingHomeUpdates,
             ),
+          // The programme and practical info are still wanted on the last
+          // day (R15).
+          ...tiles,
           ...reference,
         ];
       case BigEventPhase.after:

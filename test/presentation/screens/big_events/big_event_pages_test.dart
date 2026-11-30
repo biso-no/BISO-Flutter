@@ -1,4 +1,5 @@
 import 'package:biso/data/models/big_event_view.dart';
+import 'package:biso/data/services/big_events_api_client.dart';
 import 'package:biso/presentation/screens/big_events/big_event_info_screen.dart';
 import 'package:biso/presentation/screens/big_events/big_event_programme_screen.dart';
 import 'package:biso/presentation/screens/big_events/big_event_updates_screen.dart';
@@ -20,6 +21,8 @@ Future<void> pumpPage(
   double textScale = 1,
 }) async {
   SharedPreferences.setMockInitialValues({});
+  // A fresh ProviderScope for each pump in a test.
+  await tester.pumpWidget(const SizedBox());
   final user = testValueProvider<String?>('u1');
   await pumpBisoScreen(
     tester,
@@ -175,6 +178,48 @@ void main() {
     );
     expect(find.text('Getting there'), findsOneWidget);
     expect(find.textContaining('Take the', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a saved view says when it was last updated', (tester) async {
+    final slalom = programmeItem('s', 'Slalom', DateTime.utc(2027, 1, 19, 13));
+    final view = tripView(
+      phase: BigEventPhase.during,
+      programme: [slalom],
+      moment: BigEventMoment(now: slalom, today: [slalom]),
+      updates: [tripUpdate('u', 'Road closed', DateTime.utc(2027, 1, 19))],
+    );
+    BigEventViewState saved(DateTime cachedAt) => BigEventViewState(
+      view: view,
+      cachedAt: cachedAt,
+      error: BigEventsApiErrorKind.network,
+    );
+
+    await pumpPage(
+      tester,
+      const BigEventUpdatesScreen(slug: tripSlug),
+      saved(DateTime.utc(2027, 1, 20, 7, 5)),
+    );
+    expect(find.text('Road closed'), findsOneWidget);
+    // 07:05 UTC is 08:05 in Oslo.
+    expect(find.text('Last updated 08:05'), findsOneWidget);
+
+    // Saved yesterday: what was on then isn't on now.
+    await pumpPage(
+      tester,
+      const BigEventProgrammeScreen(slug: tripSlug),
+      saved(DateTime.utc(2027, 1, 19, 20)),
+    );
+    expect(find.text('Slalom'), findsOneWidget);
+    expect(find.text('Last updated Tue, Jan 19 21:00'), findsOneWidget);
+    expect(find.text('Now'), findsNothing);
+
+    await pumpPage(
+      tester,
+      const BigEventProgrammeScreen(slug: tripSlug),
+      showing(view),
+    );
+    expect(find.textContaining('Last updated'), findsNothing);
+    expect(find.text('Now'), findsOneWidget);
   });
 
   testWidgets('an unknown info id shows the not-found state', (tester) async {

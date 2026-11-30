@@ -198,6 +198,76 @@ void main() {
     expect(find.text('info rules'), findsOneWidget);
   });
 
+  testWidgets('the going-home day has the tiles, after the updates', (
+    tester,
+  ) async {
+    await pumpTrip(
+      tester,
+      showing(
+        tripView(
+          phase: BigEventPhase.goingHome,
+          day: 4,
+          buses: BigEventBuses(home: homeBus, published: true),
+          programme: [_breakfast],
+          info: const [BigEventInfoPage(id: 'i', title: 'Packing', html: '')],
+          updates: [tripUpdate('u', 'Hello', DateTime.utc(2027, 1, 27, 8))],
+          contacts: const [BigEventContact(id: 'k', name: 'Kari')],
+          links: const [
+            BigEventLink(id: 'f', label: 'Feedback', url: 'https://f.example'),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Programme'), findsOneWidget);
+    expect(find.text('Practical info'), findsOneWidget);
+    expect(topOf(tester, 'YOUR BUS HOME'), lessThan(topOf(tester, 'UPDATES')));
+    expect(topOf(tester, 'UPDATES'), lessThan(topOf(tester, 'Programme')));
+    expect(topOf(tester, 'Programme'), lessThan(topOf(tester, 'Contacts')));
+    expect(topOf(tester, 'Contacts'), lessThan(topOf(tester, 'Links')));
+  });
+
+  testWidgets('links may be an email address or a phone number', (
+    tester,
+  ) async {
+    final opened = OpenedLinks();
+    await pumpTrip(
+      tester,
+      showing(
+        tripView(
+          phase: BigEventPhase.after,
+          links: const [
+            BigEventLink(id: 'w', label: 'Feedback', url: 'https://f.example'),
+            BigEventLink(
+              id: 'm',
+              label: 'Write to us',
+              url: 'mailto:post@biso.no',
+            ),
+            BigEventLink(
+              id: 't',
+              label: 'Call the office',
+              url: 'tel:+4790000000',
+            ),
+            BigEventLink(id: 'x', label: 'Sneaky', url: 'javascript:alert(1)'),
+            BigEventLink(id: 'r', label: 'Relative', url: '/somewhere'),
+          ],
+        ),
+      ),
+      opened: opened,
+    );
+    expect(find.text('post@biso.no'), findsOneWidget);
+    expect(find.text('+4790000000'), findsOneWidget);
+    expect(find.text('Sneaky'), findsNothing);
+    expect(find.text('Relative'), findsNothing);
+
+    await tester.tap(find.text('Write to us'));
+    await tester.tap(find.text('Call the office'));
+    await tester.pump();
+    expect(opened.uris, [
+      Uri.parse('mailto:post@biso.no'),
+      Uri.parse('tel:+4790000000'),
+    ]);
+  });
+
   testWidgets('tile labels break only between words', (tester) async {
     // Measured as on a phone, not with the test font's square glyphs.
     await tester.runAsync(loadRoboto);

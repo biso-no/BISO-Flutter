@@ -201,6 +201,34 @@ void main() {
     expect(find.text('Try again'), findsNothing);
   });
 
+  testWidgets('a view saved on an earlier day leaves out now, next and today', (
+    tester,
+  ) async {
+    final slalom = programmeItem('s', 'Slalom', DateTime.utc(2027, 1, 19, 13));
+    BigEventViewState savedAt(DateTime cachedAt) => BigEventViewState(
+      view: tripView(
+        phase: BigEventPhase.during,
+        day: 2,
+        room: const BigEventRoom(name: 'R', number: '214'),
+        moment: BigEventMoment(now: slalom, today: [slalom]),
+      ),
+      cachedAt: cachedAt,
+      error: BigEventsApiErrorKind.network,
+    );
+
+    // Saved last night: its "now" and its "today" are yesterday's.
+    await pumpTrip(tester, savedAt(DateTime.utc(2027, 1, 19, 20)));
+    expect(find.text('Last updated Tue, Jan 19 21:00'), findsOneWidget);
+    expect(find.text('NOW'), findsNothing);
+    expect(find.text('TODAY'), findsNothing);
+    expect(find.text('YOUR ROOM'), findsOneWidget);
+
+    // Saved this morning: still today's.
+    await pumpTrip(tester, savedAt(DateTime.utc(2027, 1, 20, 6)));
+    expect(find.text('NOW'), findsOneWidget);
+    expect(find.text('TODAY'), findsOneWidget);
+  });
+
   testWidgets('every state pulls to refresh', (tester) async {
     final states = [
       showing(tripView(daysToGo: 3)),

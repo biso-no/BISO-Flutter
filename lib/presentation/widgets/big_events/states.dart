@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/oslo_time.dart';
+import '../../../data/models/big_event_view.dart';
 import '../../../generated/l10n/app_localizations.dart';
 import '../../../providers/big_events/big_events_providers.dart';
 import '../biso/biso.dart';
@@ -83,6 +85,34 @@ class BigEventOverState extends StatelessWidget {
       title: travel ? l10n.bigEventOver : l10n.bigEventOverEvent,
     );
   }
+}
+
+/// [view] as it can be shown at [now]. One saved ([savedAt]) on an earlier
+/// Oslo day leaves out Now / Next and today's programme: the server worked
+/// them out for the day it was saved.
+BigEventView bigEventViewAsOf(
+  BigEventView view,
+  DateTime? savedAt,
+  DateTime now,
+) {
+  if (savedAt == null ||
+      !osloCalendarDay(savedAt.toUtc()).isBefore(osloToday(now))) {
+    return view;
+  }
+  return BigEventView(
+    event: view.event,
+    phase: view.phase,
+    me: view.me,
+    buses: view.buses,
+    room: view.room,
+    groups: view.groups,
+    programme: view.programme,
+    checklist: view.checklist,
+    info: view.info,
+    contacts: view.contacts,
+    links: view.links,
+    updates: view.updates,
+  );
 }
 
 /// A saved trip on screen: when it was saved, and a way to try again. While

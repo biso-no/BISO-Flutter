@@ -44,9 +44,21 @@ Uri bigEventTelUri(String phone) =>
 
 Uri bigEventMailUri(String email) => Uri(scheme: 'mailto', path: email.trim());
 
-/// A web link the server sent, or null when it isn't one.
+/// A web link the server sent, or null when it isn't one. Maps links are
+/// only ever web links.
 Uri? bigEventWebUri(String? value) {
   final uri = Uri.tryParse(value?.trim() ?? '');
   if (uri == null || !uri.hasAuthority) return null;
   return uri.isScheme('https') || uri.isScheme('http') ? uri : null;
+}
+
+/// A link from the organizers' links block: a web page, an email address or
+/// a phone number, as the server allows them (`safeLinkUrl`); else null.
+Uri? bigEventLinkUri(String? value) {
+  final uri = Uri.tryParse(value?.trim() ?? '');
+  if (uri == null) return null;
+  if (uri.isScheme('mailto') || uri.isScheme('tel')) {
+    return uri.path.isEmpty ? null : uri;
+  }
+  return bigEventWebUri(value);
 }

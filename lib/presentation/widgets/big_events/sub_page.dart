@@ -10,9 +10,10 @@ import '../biso/biso.dart';
 import 'states.dart';
 
 /// The page frame of the trip's own pages (programme, updates, info): the
-/// header with a way back, pull to refresh, and the same states as the trip
-/// screen when there is no trip to show. They all read the trip screen's view
-/// (`bigEventViewProvider`), so opening one fetches nothing.
+/// header with a way back, pull to refresh, the same states as the trip
+/// screen when there is no trip to show, and the same line when the trip is
+/// a saved one. They all read the trip screen's view (`bigEventViewProvider`),
+/// so opening one fetches nothing.
 class BigEventSubPage extends ConsumerWidget {
   const BigEventSubPage({
     super.key,
@@ -67,28 +68,39 @@ class BigEventSubPage extends ConsumerWidget {
     }
     // `when` with its defaults, as on the trip screen: a reload after an
     // account switch must read as loading, never as the old account's trip.
-    return ref
-        .watch(bigEventViewProvider(slug))
-        .when(
-          data: (data) {
-            final view = data.view;
-            if (view == null) {
-              return state(switch (data.error) {
-                BigEventsApiErrorKind.notParticipant =>
-                  const BigEventNotOnListState(),
-                BigEventsApiErrorKind.notFound => const BigEventOverState(
-                  travel: true,
-                ),
-                _ => BisoErrorState(onRetry: refresh),
-              });
-            }
-            if (view.phase.phase == BigEventPhase.hidden) {
-              return state(BigEventOverState(travel: view.event.travel));
-            }
-            return page(builder(context, view));
-          },
-          loading: () => state(null),
-          error: (_, _) => state(BisoErrorState(onRetry: refresh)),
-        );
+    final trip = ref.watch(bigEventViewProvider(slug));
+    return trip.when(
+      data: (data) {
+        final view = data.view;
+        if (view == null) {
+          return state(switch (data.error) {
+            BigEventsApiErrorKind.notParticipant =>
+              const BigEventNotOnListState(),
+            BigEventsApiErrorKind.notFound => const BigEventOverState(
+              travel: true,
+            ),
+            _ => BisoErrorState(onRetry: refresh),
+          });
+        }
+        if (view.phase.phase == BigEventPhase.hidden) {
+          return state(BigEventOverState(travel: view.event.travel));
+        }
+        final savedAt = data.cachedAt;
+        final now = ref.watch(bigEventsClockProvider)();
+        return page([
+          if (savedAt != null)
+            SliverToBoxAdapter(
+              child: BigEventStaleLine(
+                savedAt: savedAt,
+                updating: trip.isLoading || data.refreshing,
+                onRetry: refresh,
+              ),
+            ),
+          ...builder(context, bigEventViewAsOf(view, savedAt, now)),
+        ]);
+      },
+      loading: () => state(null),
+      error: (_, _) => state(BisoErrorState(onRetry: refresh)),
+    );
   }
 }
