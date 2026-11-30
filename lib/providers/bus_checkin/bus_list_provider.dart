@@ -24,11 +24,6 @@ class BusListNotifier extends AsyncNotifier<BusList> {
   /// would show the row as it was, so it is held until they are done.
   int _pending = 0;
 
-  /// A refresh was asked for, or may have landed on a pending tick, and is
-  /// due once nothing is pending.
-  bool _refreshDue = false;
-  bool _refreshing = false;
-
   @override
   Future<BusList> build() => ref
       .read(busCheckinApiProvider)
@@ -37,19 +32,13 @@ class BusListNotifier extends AsyncNotifier<BusList> {
   /// Asks the server again, keeping the current list on screen meanwhile.
   /// While ticks are pending it waits and runs once they are done.
   Future<void> refresh() async {
-    if (_pending > 0) {
-      _refreshDue = true;
-      return;
-    }
-    _refreshDue = false;
-    _refreshing = true;
+    // The last pending tick refreshes when it is done (`_settled`).
+    if (_pending > 0) return;
     ref.invalidateSelf();
     try {
       await future;
     } catch (_) {
       // The failure is in `state`, as it was for the first load.
-    } finally {
-      _refreshing = false;
     }
   }
 
@@ -85,8 +74,6 @@ class BusListNotifier extends AsyncNotifier<BusList> {
       ),
     );
     _pending++;
-    // A refresh already on its way may land on this row with older data.
-    if (_refreshing) _refreshDue = true;
     try {
       final answer = await ref
           .read(busCheckinApiProvider)
@@ -135,7 +122,6 @@ class BusListNotifier extends AsyncNotifier<BusList> {
         ),
       );
     }
-    _refreshDue = true;
     _settled();
   }
 
