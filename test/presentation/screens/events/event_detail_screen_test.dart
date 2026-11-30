@@ -8,7 +8,6 @@ import 'package:biso/data/services/auth_service.dart';
 import 'package:biso/data/services/event_rsvp_api_client.dart';
 import 'package:biso/presentation/screens/events/event_detail_screen.dart';
 import 'package:biso/providers/auth/auth_provider.dart';
-import 'package:biso/providers/event/event_segment_provider.dart';
 import 'package:biso/providers/events/event_rsvp_provider.dart';
 import 'package:biso/providers/events/events_provider.dart';
 import 'package:biso/providers/membership/membership_overview_provider.dart';
@@ -62,8 +61,6 @@ List<Override> _overrides(EventModel? event, {bool member = false}) => [
   hasValidMembershipProvider.overrideWithValue(member),
   eventRsvpApiProvider.overrideWithValue(_NoRsvpApi()),
   authStateProvider.overrideWith(() => _SignedOutAuth()),
-  // Signed out: the trip card reads nothing from Appwrite.
-  myTripProvider.overrideWith((ref, eventId) async => const []),
 ];
 
 void main() {

@@ -1,10 +1,14 @@
 import 'dart:async';
+
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/logging/print_migration.dart';
 import '../../core/theme/biso_page.dart';
+import '../../providers/big_events/big_events_providers.dart';
 
 final _queryOrFragment = RegExp('[?#]');
 
@@ -76,6 +80,14 @@ String eventRouteFor(String? idOrSlug) {
       : '/explore/events/${Uri.encodeComponent(key)}';
 }
 
+/// The in-app route for a big-event link: `biso://big-event?slug=<slug>`, a
+/// push notification, or `https://biso.no/app/big-events/<slug>`. Without a
+/// slug, home.
+String bigEventRouteFor(String? slug) {
+  final key = slug?.trim() ?? '';
+  return key.isEmpty ? '/home' : '/big-events/${Uri.encodeComponent(key)}';
+}
+
 /// The in-app route for a news link: `biso://news?id=<id>`, a push
 /// notification, or `https://biso.no/app/news/<slug>`. Without a key, the
 /// list of articles.
@@ -120,6 +132,7 @@ String? _bisoRouteFor(Uri uri) {
   return switch (uri.host) {
     'event' => id == null ? null : eventRouteFor(id),
     'news' => newsRouteFor(id),
+    'big-event' => bigEventRouteFor(uri.queryParameters['slug'] ?? id),
     'job' => jobRouteFor(id),
     'product' => id == null ? '/explore/products' : '/explore/products/$id',
     'shop' => _shopRouteFor(uri),
@@ -144,6 +157,7 @@ String? _universalRouteFor(Uri uri) {
     'home' => '/home',
     'events' => eventRouteFor(key),
     'news' => newsRouteFor(key),
+    'big-events' => bigEventRouteFor(key),
     'products' || 'marketplace' =>
       key == null ? '/explore/products' : '/explore/products/$key',
     'shop' => _shopUniversalRouteFor(uri, segments),
@@ -428,6 +442,7 @@ class DeepLinkService {
   void _go(String location) {
     final context = navigatorKey.currentContext;
     if (context != null) {
+      _refreshOpenTrip(context, location);
       context.go(location);
     } else {
       logPrint(
@@ -436,6 +451,19 @@ class DeepLinkService {
       );
     }
   }
+}
+
+/// A link to a big event trip that is already open (a push tapped while it
+/// is on screen) fetches it again: going to the same place shows the trip
+/// already there, as it was (R16).
+void _refreshOpenTrip(BuildContext context, String location) {
+  final ProviderContainer container;
+  try {
+    container = ProviderScope.containerOf(context, listen: false);
+  } on StateError {
+    return; // No providers above the navigator: nothing can be open.
+  }
+  refreshOpenBigEvent(container, location);
 }
 
 // Global navigator key for deep link navigation

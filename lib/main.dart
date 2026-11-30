@@ -56,6 +56,10 @@ import 'presentation/widgets/update_required_overlay.dart';
 import 'providers/auth/auth_provider.dart';
 import 'providers/ui/locale_provider.dart';
 import 'providers/ui/theme_mode_provider.dart';
+import 'presentation/screens/big_events/big_event_info_screen.dart';
+import 'presentation/screens/big_events/big_event_programme_screen.dart';
+import 'presentation/screens/big_events/big_event_screen.dart';
+import 'presentation/screens/big_events/big_event_updates_screen.dart';
 import 'presentation/screens/events/event_detail_screen.dart';
 import 'presentation/screens/news/news_detail_screen.dart';
 import 'presentation/screens/news/news_list_screen.dart';
@@ -348,6 +352,32 @@ final _router = GoRouter(
         return _AppShell(child: child);
       },
       routes: [
+        GoRoute(
+          path: '/big-events/:slug',
+          name: 'big-event',
+          builder: (context, state) =>
+              BigEventScreen(slug: state.pathParameters['slug']!),
+          routes: [
+            GoRoute(
+              path: 'programme',
+              builder: (context, state) =>
+                  BigEventProgrammeScreen(slug: state.pathParameters['slug']!),
+            ),
+            GoRoute(
+              path: 'updates',
+              builder: (context, state) =>
+                  BigEventUpdatesScreen(slug: state.pathParameters['slug']!),
+            ),
+            GoRoute(
+              path: 'info/:infoId',
+              builder: (context, state) => BigEventInfoScreen(
+                slug: state.pathParameters['slug']!,
+                infoId: state.pathParameters['infoId']!,
+              ),
+            ),
+          ],
+        ),
+
         // Main tabs
         GoRoute(path: '/', redirect: (context, state) => '/home'),
         GoRoute(

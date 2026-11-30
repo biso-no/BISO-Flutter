@@ -5,6 +5,7 @@ import '../../data/models/user_model.dart';
 import '../../data/services/api_auth.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/appwrite_service.dart';
+import '../../data/services/big_event_cache.dart';
 import '../../data/services/bi_sign_in_service.dart';
 import '../../data/services/notification_service.dart';
 
@@ -393,6 +394,7 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    final userId = state.signedInUserId;
     state = state.copyWith(isLoading: true, error: null);
 
     try {
@@ -402,12 +404,26 @@ class AuthNotifier extends Notifier<AuthState> {
       await _authService.logout();
       // Clear JWT cache when user signs out
       state = const AuthState();
+      await _forgetDeviceData(userId);
     } catch (e) {
       // The session survives and the student stays signed in, but the cleanup
       // above has detached this device. Clearing isLoading is what brings it
       // back: topicReconcileProvider reconciles again once the state is
       // signed in and no longer loading.
       state = state.copyWith(error: e.toString(), isLoading: false);
+    }
+  }
+
+  /// Forgets what [userId] kept on this device that the next person must not
+  /// see: their big event trips (roommates' names, contact phones), the list
+  /// of them and their checklist ticks (R17). After the state says signed
+  /// out, so nothing fetched for them is saved again behind it. Never throws.
+  Future<void> _forgetDeviceData(String? userId) async {
+    if (userId == null || userId.isEmpty) return;
+    try {
+      await BigEventCache().clearAccount(userId);
+    } catch (e) {
+      logPrint('🔐 AuthProvider: big event data not cleared ($e)');
     }
   }
 
@@ -439,6 +455,7 @@ class AuthNotifier extends Notifier<AuthState> {
   /// Deletes every session on this device, signed in or not, so a sign-in
   /// can be tried again (the magic link screen's "clear session and retry").
   Future<void> clearSession() async {
+    final userId = state.signedInUserId;
     state = state.copyWith(isLoading: true, error: null);
 
     try {
@@ -451,6 +468,7 @@ class AuthNotifier extends Notifier<AuthState> {
       await _authService.clearSession();
       // Clear JWT cache when session is cleared
       state = const AuthState();
+      await _forgetDeviceData(userId);
     } catch (e) {
       state = state.copyWith(error: e.toString(), isLoading: false);
     }

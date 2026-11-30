@@ -29,7 +29,7 @@ AuthNotifier _built(AuthNotifier notifier) {
 /// records sign-outs instead of deleting a session - ending [session], when
 /// given, as deleting it would.
 class _FakeAuthService extends AuthService {
-  _FakeAuthService({this.session, this.log});
+  _FakeAuthService({this.session, this.log, this.signedIn});
 
   final _SessionAccount? session;
   int logoutCalls = 0;
@@ -38,8 +38,17 @@ class _FakeAuthService extends AuthService {
   /// Records each session deletion, in order with whatever else logs here.
   final List<String>? log;
 
+  /// Who is signed in, restored as on an offline launch; nobody when null.
+  final UserModel? signedIn;
+
   @override
-  Future<UserModel?> getCurrentUser() async => null;
+  Future<UserModel?> getCurrentUser() async {
+    if (signedIn != null) throw NetworkException('offline');
+    return null;
+  }
+
+  @override
+  Future<UserModel?> getCachedSessionUser() async => signedIn;
 
   @override
   Future<void> logout() async {
@@ -322,5 +331,53 @@ void main() {
         expect(notifier.state.error, isNull);
       },
     );
+  });
+
+  group("an account's big events", () {
+    const student = UserModel(id: 'u1', name: 'Kari', email: 'k@example.com');
+    const left = <String, Object>{
+      'big_event_view_u2_wg-2027_no': '{}',
+      'big_event_checklist_u2_wg-2027': <String>['c1'],
+      'language': 'no',
+    };
+
+    setUp(
+      () => SharedPreferences.setMockInitialValues(<String, Object>{
+        ...left,
+        'big_event_view_u1_wg-2027_no': '{}',
+        'big_event_view_u1_wg-2027_en': '{}',
+        'big_event_list_u1': '{}',
+        'big_event_checklist_u1_wg-2027': <String>['c1'],
+      }),
+    );
+
+    Future<AuthNotifier> signedIn() async {
+      final notifier = _built(
+        AuthNotifier(
+          authService: _FakeAuthService(signedIn: student),
+          notificationService: _LoggingCleanupService(<String>[]),
+        ),
+      );
+      await pumpEventQueue();
+      expect(notifier.state.signedInUserId, 'u1');
+      return notifier;
+    }
+
+    test('go from the device on sign-out: roommates and contact phones '
+        'must not stay for the next person', () async {
+      await (await signedIn()).logout();
+      expect(
+        (await SharedPreferences.getInstance()).getKeys(),
+        left.keys.toSet(),
+      );
+    });
+
+    test('go when every session is cleared, too', () async {
+      await (await signedIn()).clearSession();
+      expect(
+        (await SharedPreferences.getInstance()).getKeys(),
+        left.keys.toSet(),
+      );
+    });
   });
 }

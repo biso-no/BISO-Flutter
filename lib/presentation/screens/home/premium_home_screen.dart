@@ -24,6 +24,7 @@ import '../../../data/models/news_model.dart';
 import '../../../providers/news/news_provider.dart';
 import '../../widgets/campus/campus_switcher_sheet.dart';
 import '../../widgets/home/home_benefits_section.dart';
+import '../../widgets/home/home_big_event_card.dart';
 import '../../widgets/home/news_carousel.dart';
 import '../auth/login_screen.dart';
 
@@ -244,12 +245,17 @@ class PremiumHomePage extends ConsumerWidget {
         ),
       ],
       slivers: [
+        // My big events, pinned above everything
+        const HomeBigEventCards(),
+
         // Dynamic Hero Carousel Section
         SliverToBoxAdapter(
           child: DynamicHeroCarousel(
             campus: campus,
             showcaseItems: showcaseItems,
             onCampusTap: () => _showCampusSwitcher(context, ref),
+            // The big event card has already cleared the header.
+            clearHeader: ref.watch(homeBigEventCardsProvider).isEmpty,
           ),
         ),
 

@@ -3459,4 +3459,197 @@ class AppLocalizationsEn extends AppLocalizations {
   String expenseReceiptAmountDiffers(String scanned, String entered) {
     return 'The receipt says $scanned kr; you entered $entered kr';
   }
+
+  @override
+  String get bigEventEventTitle => 'The event';
+
+  @override
+  String get bigEventTripTitle => 'Your trip';
+
+  @override
+  String bigEventDaysToGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days to go',
+      one: '1 day to go',
+      zero: 'Starts today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bigEventDayOf(int day, int days) {
+    return 'Day $day of $days';
+  }
+
+  @override
+  String get bigEventGoingHome => 'Going home';
+
+  @override
+  String get bigEventThanks => 'Thanks for coming!';
+
+  @override
+  String get bigEventHomeGoingHome => 'Going home today';
+
+  @override
+  String get bigEventOver => 'This trip is over';
+
+  @override
+  String get bigEventOverEvent => 'This event is over';
+
+  @override
+  String bigEventLastUpdated(String time) {
+    return 'Last updated $time';
+  }
+
+  @override
+  String get bigEventUpdating => 'Updating…';
+
+  @override
+  String get bigEventBusOut => 'Your bus out';
+
+  @override
+  String get bigEventBusHome => 'Your bus home';
+
+  @override
+  String bigEventDeparts(String time) {
+    return 'Leaves $time';
+  }
+
+  @override
+  String bigEventMeetingPoint(String place) {
+    return 'Meet at $place';
+  }
+
+  @override
+  String get bigEventOpenMap => 'Open in Maps';
+
+  @override
+  String bigEventBusContact(String name) {
+    return 'Bus contact: $name';
+  }
+
+  @override
+  String get bigEventShowPass => 'Show my pass';
+
+  @override
+  String get bigEventRoom => 'Your room';
+
+  @override
+  String bigEventRoomNumber(String number) {
+    return 'Room $number';
+  }
+
+  @override
+  String get bigEventRoomNumberLater => 'Room number at check-in';
+
+  @override
+  String bigEventRoommates(String names) {
+    return 'With $names';
+  }
+
+  @override
+  String bigEventNameList(String names, String last) {
+    return '$names and $last';
+  }
+
+  @override
+  String get bigEventGroups => 'Your groups';
+
+  @override
+  String get bigEventGroupBuddy => 'Buddy group';
+
+  @override
+  String get bigEventGroupTeam => 'Team';
+
+  @override
+  String get bigEventGroupOther => 'Group';
+
+  @override
+  String get bigEventImportant => 'Important';
+
+  @override
+  String get bigEventLatestUpdate => 'Latest update';
+
+  @override
+  String get bigEventUpdates => 'Updates';
+
+  @override
+  String get bigEventSeeAllUpdates => 'See all updates';
+
+  @override
+  String get bigEventChecklist => 'Before you go';
+
+  @override
+  String bigEventChecklistProgress(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get bigEventChecklistAutomatic => 'Automatic';
+
+  @override
+  String get bigEventNow => 'Now';
+
+  @override
+  String get bigEventNext => 'Next';
+
+  @override
+  String bigEventUntil(String time) {
+    return 'until $time';
+  }
+
+  @override
+  String get bigEventToday => 'Today';
+
+  @override
+  String get bigEventProgramme => 'Programme';
+
+  @override
+  String get bigEventInfo => 'Practical info';
+
+  @override
+  String get bigEventContacts => 'Contacts';
+
+  @override
+  String get bigEventEmergency => 'Emergency';
+
+  @override
+  String get bigEventLinks => 'Links';
+
+  @override
+  String get bigEventSignInTitle => 'Sign in to see your trip';
+
+  @override
+  String get bigEventSignInBody =>
+      'Your bus, room and programme are here once you\'re signed in.';
+
+  @override
+  String get bigEventNotOnListTitle => 'No ticket is connected to this account';
+
+  @override
+  String get bigEventNotOnListBody =>
+      'If you got an email about the event, use its link to connect your ticket. Didn\'t get it? We can send it again.';
+
+  @override
+  String get bigEventConnectTicket => 'Connect your ticket';
+
+  @override
+  String get bigEventCopiedPhone => 'Phone number copied';
+
+  @override
+  String get bigEventCopiedEmail => 'Email address copied';
+
+  @override
+  String get bigEventCopiedLink => 'Link copied';
+
+  @override
+  String get bigEventProgrammeEmpty => 'The programme is coming soon';
+
+  @override
+  String get bigEventUpdatesEmpty => 'No updates yet';
+
+  @override
+  String get bigEventInfoNotFound => 'Page not found';
 }

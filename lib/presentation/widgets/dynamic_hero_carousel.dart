@@ -18,10 +18,15 @@ class DynamicHeroCarousel extends ConsumerStatefulWidget {
     required this.campus,
     required this.showcaseItems,
     required this.onCampusTap,
+    this.clearHeader = true,
   });
   final CampusModel campus;
   final List<LargeEventModel> showcaseItems;
   final VoidCallback onCampusTap;
+
+  /// Whether the top row clears the status bar and the floating header. Off
+  /// when something above it already has (the Home big event card).
+  final bool clearHeader;
   @override
   ConsumerState<DynamicHeroCarousel> createState() =>
       _DynamicHeroCarouselState();
@@ -57,6 +62,7 @@ class _DynamicHeroCarouselState extends ConsumerState<DynamicHeroCarousel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SafeArea(
+          top: widget.clearHeader,
           bottom: false,
           child: Padding(
             // The right inset clears the glass notifications capsule that
