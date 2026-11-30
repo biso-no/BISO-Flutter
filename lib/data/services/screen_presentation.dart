@@ -37,3 +37,13 @@ class DeviceScreenPresentation implements ScreenPresentation {
     }
   }
 }
+
+/// Keeps the screen on, or lets it lock again, leaving the brightness alone.
+/// Unsupported devices just lock as usual.
+Future<void> keepScreenAwake(bool on) async {
+  try {
+    await WakelockPlus.toggle(enable: on);
+  } catch (_) {
+    // Unsupported device: nothing to keep or restore.
+  }
+}

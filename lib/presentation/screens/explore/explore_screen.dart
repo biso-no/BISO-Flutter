@@ -11,6 +11,7 @@ import '../../../data/models/app_config.dart';
 import '../../../data/models/large_event_model.dart';
 import '../../../generated/l10n/app_localizations.dart';
 import '../../../providers/benefits/benefits_providers.dart';
+import '../../../providers/bus_checkin/bus_checkin_providers.dart';
 import '../../../providers/campus/campus_data_provider.dart';
 import '../../../providers/campus/campus_provider.dart';
 import '../../../providers/config/app_config_provider.dart';
@@ -19,6 +20,7 @@ import '../../../providers/member_pass/scanner_access_provider.dart';
 import '../../../providers/ui/locale_provider.dart';
 import '../../widgets/biso/biso.dart';
 import '../benefits/benefits_routes.dart';
+import '../bus_checkin/bus_checkin_route.dart';
 import '../scanner/scanner_route.dart';
 
 class ExploreScreen extends ConsumerStatefulWidget {
@@ -37,6 +39,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(ref.read(scannerAccessProvider.notifier).ensureFresh());
+      unawaited(ref.read(busCheckinAccessProvider.notifier).ensureFresh());
     });
   }
 
@@ -131,6 +134,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final event = ref.watch(featuredLargeEventProvider);
     final canScan =
         ref.watch(scannerAccessProvider).value is ScannerGranted;
+    final canCheckIn = switch (ref.watch(busCheckinAccessProvider).value) {
+      BusCheckinGranted(:final events) => events.isNotEmpty,
+      _ => false,
+    };
     // Explore can't know the API is too old to have benefits until the Home
     // campus's list fails that way; until then the row shows.
     final homeCampusId = ref.watch(filterCampusProvider.select((c) => c.id));
@@ -154,6 +161,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           title: l10n.scannerTitle,
           subtitle: l10n.scannerSubtitle,
           onTap: () => context.push(membershipScannerPath),
+        ),
+      if (canCheckIn)
+        _CategoryData(
+          icon: CupertinoIcons.bus,
+          accent: BisoAccent.blue,
+          title: l10n.busCheckinTitle,
+          subtitle: l10n.busCheckinSubtitle,
+          onTap: () => context.push(busCheckinPath),
         ),
       _CategoryData(
         icon: CupertinoIcons.calendar,

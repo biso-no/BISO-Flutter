@@ -3662,4 +3662,178 @@ class AppLocalizationsNo extends AppLocalizations {
 
   @override
   String get bigEventInfoNotFound => 'Fant ikke siden';
+
+  @override
+  String get busCheckinTitle => 'Innsjekk på buss';
+
+  @override
+  String get busCheckinSubtitle => 'Skann medlemsbevis ved bussdøra';
+
+  @override
+  String get busCheckinChooseEvent => 'Velg arrangement';
+
+  @override
+  String busCheckinBusCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count busser',
+      one: '1 buss',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get busCheckinLeg => 'Retning';
+
+  @override
+  String get busCheckinLegOut => 'Ut';
+
+  @override
+  String get busCheckinLegHome => 'Hjem';
+
+  @override
+  String get busCheckinChooseBus => 'Velg buss';
+
+  @override
+  String busCheckinDepartsOut(String time) {
+    return 'Ut: $time';
+  }
+
+  @override
+  String busCheckinDepartsHome(String time) {
+    return 'Hjem: $time';
+  }
+
+  @override
+  String get busCheckinNoAccess => 'Du har ikke tilgang til innsjekk på buss';
+
+  @override
+  String get busCheckinSignedOut => 'Logg inn for å sjekke inn';
+
+  @override
+  String get busCheckinNotReady => 'Innsjekk er ikke klar';
+
+  @override
+  String get busCheckinCheckFailed => 'Kunne ikke sjekke tilgangen din';
+
+  @override
+  String get busCheckinList => 'Liste';
+
+  @override
+  String get busCheckinChangeBus => 'Bytt buss';
+
+  @override
+  String busCheckinOnBoard(int onBoard, int total) {
+    return '$onBoard av $total om bord';
+  }
+
+  @override
+  String busCheckinOk(String name, String bus) {
+    return '$name · $bus ✓';
+  }
+
+  @override
+  String busCheckinAlready(String name) {
+    return '$name er allerede om bord';
+  }
+
+  @override
+  String busCheckinWrongBus(String name, String bus) {
+    return 'Feil buss. $name skal med $bus';
+  }
+
+  @override
+  String busCheckinNoBus(String name) {
+    return '$name har ingen bussplass';
+  }
+
+  @override
+  String get busCheckinNotOnList =>
+      'Ingen billett er koblet til denne kontoen. Finn personen i listen og sjekk inn manuelt.';
+
+  @override
+  String get busCheckinOpenList => 'Åpne listen';
+
+  @override
+  String get busCheckinInvalidPass => 'Ugyldig medlemsbevis';
+
+  @override
+  String get busCheckinExpiredPass =>
+      'Medlemsbeviset er utløpt – be om å åpne det på nytt';
+
+  @override
+  String get busCheckinNoConnection => 'Ingen dekning – prøv igjen';
+
+  @override
+  String get busCheckinRateLimited => 'Litt for raskt – vent et øyeblikk';
+
+  @override
+  String get busCheckinScanFailed => 'Kunne ikke sjekke – prøv igjen';
+
+  @override
+  String get busCheckinAccessLost => 'Du har ikke lenger tilgang';
+
+  @override
+  String busCheckinMissing(int count) {
+    return 'Mangler ($count)';
+  }
+
+  @override
+  String busCheckinOnBoardSection(int count) {
+    return 'Om bord ($count)';
+  }
+
+  @override
+  String get busCheckinCheckIn => 'Sjekk inn';
+
+  @override
+  String busCheckinCheckInPerson(String name) {
+    return 'Sjekk inn $name';
+  }
+
+  @override
+  String get busCheckinUndo => 'Angre';
+
+  @override
+  String busCheckinUndoPerson(String name) {
+    return 'Angre innsjekkingen til $name';
+  }
+
+  @override
+  String busCheckinCall(String name) {
+    return 'Ring $name';
+  }
+
+  @override
+  String get busCheckinRodeOut => 'Var med ut';
+
+  @override
+  String busCheckinScannedAt(String time) {
+    return 'Skannet $time';
+  }
+
+  @override
+  String busCheckinManualAt(String time) {
+    return 'Sjekket inn manuelt $time';
+  }
+
+  @override
+  String busCheckinTickFailed(String name) {
+    return 'Fikk ikke sjekket inn $name. Prøv igjen.';
+  }
+
+  @override
+  String busCheckinUndoFailed(String name) {
+    return 'Fikk ikke angret innsjekkingen til $name';
+  }
+
+  @override
+  String get busCheckinShow => 'Vis';
+
+  @override
+  String get busCheckinHide => 'Skjul';
+
+  @override
+  String get busCheckinListEmpty => 'Ingen på denne bussens liste';
 }

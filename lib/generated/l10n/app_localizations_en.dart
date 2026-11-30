@@ -3652,4 +3652,178 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bigEventInfoNotFound => 'Page not found';
+
+  @override
+  String get busCheckinTitle => 'Bus check-in';
+
+  @override
+  String get busCheckinSubtitle => 'Scan member passes at the bus door';
+
+  @override
+  String get busCheckinChooseEvent => 'Choose an event';
+
+  @override
+  String busCheckinBusCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count buses',
+      one: '1 bus',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get busCheckinLeg => 'Direction';
+
+  @override
+  String get busCheckinLegOut => 'Out';
+
+  @override
+  String get busCheckinLegHome => 'Home';
+
+  @override
+  String get busCheckinChooseBus => 'Choose a bus';
+
+  @override
+  String busCheckinDepartsOut(String time) {
+    return 'Out: $time';
+  }
+
+  @override
+  String busCheckinDepartsHome(String time) {
+    return 'Home: $time';
+  }
+
+  @override
+  String get busCheckinNoAccess => 'You don\'t have access to bus check-in';
+
+  @override
+  String get busCheckinSignedOut => 'Sign in to check people in';
+
+  @override
+  String get busCheckinNotReady => 'Check-in isn\'t ready';
+
+  @override
+  String get busCheckinCheckFailed => 'Couldn\'t check your access';
+
+  @override
+  String get busCheckinList => 'List';
+
+  @override
+  String get busCheckinChangeBus => 'Change bus';
+
+  @override
+  String busCheckinOnBoard(int onBoard, int total) {
+    return '$onBoard of $total on board';
+  }
+
+  @override
+  String busCheckinOk(String name, String bus) {
+    return '$name · $bus ✓';
+  }
+
+  @override
+  String busCheckinAlready(String name) {
+    return '$name is already on board';
+  }
+
+  @override
+  String busCheckinWrongBus(String name, String bus) {
+    return 'Wrong bus. $name should be on $bus';
+  }
+
+  @override
+  String busCheckinNoBus(String name) {
+    return '$name has no seat on a bus';
+  }
+
+  @override
+  String get busCheckinNotOnList =>
+      'No ticket connected to this account. Find them in the list and check them in by hand.';
+
+  @override
+  String get busCheckinOpenList => 'Open list';
+
+  @override
+  String get busCheckinInvalidPass => 'Invalid member pass';
+
+  @override
+  String get busCheckinExpiredPass =>
+      'Member pass expired, ask them to open it again';
+
+  @override
+  String get busCheckinNoConnection => 'No connection, try again';
+
+  @override
+  String get busCheckinRateLimited => 'A bit too fast, wait a moment';
+
+  @override
+  String get busCheckinScanFailed => 'Couldn\'t check, try again';
+
+  @override
+  String get busCheckinAccessLost => 'You no longer have access';
+
+  @override
+  String busCheckinMissing(int count) {
+    return 'Missing ($count)';
+  }
+
+  @override
+  String busCheckinOnBoardSection(int count) {
+    return 'On board ($count)';
+  }
+
+  @override
+  String get busCheckinCheckIn => 'Check in';
+
+  @override
+  String busCheckinCheckInPerson(String name) {
+    return 'Check in $name';
+  }
+
+  @override
+  String get busCheckinUndo => 'Undo';
+
+  @override
+  String busCheckinUndoPerson(String name) {
+    return 'Undo the check-in for $name';
+  }
+
+  @override
+  String busCheckinCall(String name) {
+    return 'Call $name';
+  }
+
+  @override
+  String get busCheckinRodeOut => 'Rode out';
+
+  @override
+  String busCheckinScannedAt(String time) {
+    return 'Scanned $time';
+  }
+
+  @override
+  String busCheckinManualAt(String time) {
+    return 'Checked in by hand $time';
+  }
+
+  @override
+  String busCheckinTickFailed(String name) {
+    return 'Couldn\'t check in $name. Try again.';
+  }
+
+  @override
+  String busCheckinUndoFailed(String name) {
+    return 'Couldn\'t undo the check-in for $name';
+  }
+
+  @override
+  String get busCheckinShow => 'Show';
+
+  @override
+  String get busCheckinHide => 'Hide';
+
+  @override
+  String get busCheckinListEmpty => 'No one is on this bus\'s list';
 }

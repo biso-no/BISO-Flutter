@@ -6,6 +6,7 @@ import 'package:biso/providers/campus/campus_data_provider.dart';
 import 'package:biso/providers/campus/campus_provider.dart';
 import 'package:biso/providers/config/app_config_provider.dart';
 import 'package:biso/providers/large_event/large_event_provider.dart';
+import 'package:biso/providers/bus_checkin/bus_checkin_providers.dart';
 import 'package:biso/providers/member_pass/scanner_access_provider.dart';
 import 'package:biso/providers/ui/locale_provider.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/biso_screen_harness.dart';
+import '../../../helpers/fake_bus_checkin_api.dart';
 import '../../../helpers/fake_member_pass_api.dart';
 
 const _campus = CampusModel(
@@ -41,6 +43,9 @@ List<Override> _overrides() => [
   localeProvider.overrideWith(() => _Locale()),
   scannerAccessProvider.overrideWith(
     () => FixedScannerAccess(const ScannerDenied()),
+  ),
+  busCheckinAccessProvider.overrideWith(
+    () => FixedBusCheckinAccess(const BusCheckinDenied()),
   ),
 ];
 

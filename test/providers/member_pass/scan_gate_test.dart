@@ -90,5 +90,46 @@ void main() {
       gate.finish();
       expect(gate.admit(a1, 20000), isTrue);
     });
+
+    test('forget frees that member at once, and only them', () {
+      final gate = ScanGate();
+      expect(gate.admit(b, 0), isTrue);
+      gate.finish();
+      expect(gate.admit(a1, 1000), isTrue);
+      gate.forget(a1);
+      expect(gate.busy, isFalse);
+      // The same member, with this code or a newer one.
+      expect(gate.admit(a2, 2000), isTrue);
+      gate.finish();
+      // Bob is still in his window.
+      expect(gate.admit(b, 3000), isFalse);
+    });
+
+    test('forget takes a member key as well as a code', () {
+      final gate = ScanGate();
+      expect(gate.admit(a1, 0), isTrue);
+      gate.forget(memberKey(a1));
+      expect(gate.admit(a2, 100), isTrue);
+    });
+
+    test('holdCodeOnly holds that exact code and frees its member', () {
+      final gate = ScanGate();
+      expect(gate.admit(a1, 0), isTrue);
+      gate.holdCodeOnly(a1, 1000);
+      // Still busy until the answer is finished.
+      expect(gate.busy, isTrue);
+      gate.finish();
+      // The same code, padded or not, is held for 20 s from each read.
+      expect(gate.admit(a1, 5000), isFalse);
+      expect(gate.admit(' $a1 ', 24999), isFalse);
+      // The member's next code is admitted at once.
+      expect(gate.admit(a2, 25000), isTrue);
+      gate.finish();
+      // From there the member is gated as usual, the old code too.
+      expect(gate.admit(a1, 26000), isFalse);
+      expect(gate.admit(a2, 27000), isFalse);
+      // Twenty seconds after the last read, the old code is free again.
+      expect(gate.admit(a1, 47000), isTrue);
+    });
   });
 }

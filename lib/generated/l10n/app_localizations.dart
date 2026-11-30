@@ -6506,6 +6506,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page not found'**
   String get bigEventInfoNotFound;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Bus check-in'**
+  String get busCheckinTitle;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Scan member passes at the bus door'**
+  String get busCheckinSubtitle;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an event'**
+  String get busCheckinChooseEvent;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bus} other{{count} buses}}'**
+  String busCheckinBusCount(int count);
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get busCheckinLeg;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get busCheckinLegOut;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get busCheckinLegHome;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a bus'**
+  String get busCheckinChooseBus;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Out: {time}'**
+  String busCheckinDepartsOut(String time);
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Home: {time}'**
+  String busCheckinDepartsHome(String time);
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have access to bus check-in'**
+  String get busCheckinNoAccess;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to check people in'**
+  String get busCheckinSignedOut;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in isn\'t ready'**
+  String get busCheckinNotReady;
+
+  /// Bus check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your access'**
+  String get busCheckinCheckFailed;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get busCheckinList;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'Change bus'**
+  String get busCheckinChangeBus;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'{onBoard} of {total} on board'**
+  String busCheckinOnBoard(int onBoard, int total);
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {bus} ✓'**
+  String busCheckinOk(String name, String bus);
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already on board'**
+  String busCheckinAlready(String name);
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong bus. {name} should be on {bus}'**
+  String busCheckinWrongBus(String name, String bus);
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no seat on a bus'**
+  String busCheckinNoBus(String name);
+
+  /// Bus check-in scanner: no participant row carries the pass holder's account, as with a ticket never connected (R8)
+  ///
+  /// In en, this message translates to:
+  /// **'No ticket connected to this account. Find them in the list and check them in by hand.'**
+  String get busCheckinNotOnList;
+
+  /// Bus check-in scanner: action on the not-on-the-list answer that opens the bus list
+  ///
+  /// In en, this message translates to:
+  /// **'Open list'**
+  String get busCheckinOpenList;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid member pass'**
+  String get busCheckinInvalidPass;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'Member pass expired, ask them to open it again'**
+  String get busCheckinExpiredPass;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'No connection, try again'**
+  String get busCheckinNoConnection;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'A bit too fast, wait a moment'**
+  String get busCheckinRateLimited;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check, try again'**
+  String get busCheckinScanFailed;
+
+  /// Bus check-in scanner
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have access'**
+  String get busCheckinAccessLost;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Missing ({count})'**
+  String busCheckinMissing(int count);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'On board ({count})'**
+  String busCheckinOnBoardSection(int count);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get busCheckinCheckIn;
+
+  /// Bus check-in list: screen reader label for a person's Check in button
+  ///
+  /// In en, this message translates to:
+  /// **'Check in {name}'**
+  String busCheckinCheckInPerson(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get busCheckinUndo;
+
+  /// Bus check-in list: screen reader label for a person's Undo button
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the check-in for {name}'**
+  String busCheckinUndoPerson(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String busCheckinCall(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Rode out'**
+  String get busCheckinRodeOut;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned {time}'**
+  String busCheckinScannedAt(String time);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in by hand {time}'**
+  String busCheckinManualAt(String time);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check in {name}. Try again.'**
+  String busCheckinTickFailed(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t undo the check-in for {name}'**
+  String busCheckinUndoFailed(String name);
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get busCheckinShow;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get busCheckinHide;
+
+  /// Bus check-in list
+  ///
+  /// In en, this message translates to:
+  /// **'No one is on this bus\'s list'**
+  String get busCheckinListEmpty;
 }
 
 class _AppLocalizationsDelegate

@@ -10,6 +10,7 @@ import 'package:biso/providers/campus/campus_data_provider.dart';
 import 'package:biso/providers/campus/campus_provider.dart';
 import 'package:biso/providers/config/app_config_provider.dart';
 import 'package:biso/providers/large_event/large_event_provider.dart';
+import 'package:biso/providers/bus_checkin/bus_checkin_providers.dart';
 import 'package:biso/providers/member_pass/scanner_access_provider.dart';
 import 'package:biso/providers/ui/locale_provider.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:biso/providers/provider_retry.dart';
 
+import '../../../helpers/fake_bus_checkin_api.dart';
 import '../../../helpers/fake_member_pass_api.dart';
 
 const _campus = CampusModel(
@@ -60,6 +62,9 @@ void main() {
           featuredLargeEventProvider.overrideWithValue(null),
           localeProvider.overrideWith(() => _Locale()),
           scannerAccessProvider.overrideWith(() => access),
+          busCheckinAccessProvider.overrideWith(
+            () => FixedBusCheckinAccess(const BusCheckinDenied()),
+          ),
           campusBenefitsProvider('oslo').overrideWith((_) async => const []),
         ],
         child: MaterialApp.router(
